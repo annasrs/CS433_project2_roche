@@ -179,3 +179,83 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+
+
+# ==========================================
+# SINGLE-CELL RNA-seq DATA
+# ==========================================
+
+# General data formats
+*.h5
+*.h5ad
+*.h5mu
+*.h5seurat
+*.loom
+*.rds
+*.RDS
+*.RData
+*.rda
+*.mtx
+*.mtx.gz
+*.csv.gz
+*.tsv.gz
+*.parquet
+*.feather
+*.arrow
+*.zarr/
+
+# Sequencing raw data
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.bai
+*.sam
+*.cram
+*.vcf
+*.vcf.gz
+
+# 10x Genomics
+filtered_feature_bc_matrix/
+raw_feature_bc_matrix/
+filtered_gene_bc_matrices/
+molecule_info.h5
+outs/
+
+# Data directories
+data/raw/
+data/processed/
+data/interim/
+datasets/
+raw_data/
+processed_data/
+
+# GEO downloads
+GSE*/
+GSM*/
+
+# ==========================================
+# ANALYSIS OUTPUTS
+# ==========================================
+
+# Large intermediate objects
+*.rds
+*.RData
+*.h5ad
+*.h5seurat
+
+# Temporary files
+tmp/
+temp/
+cache/
+
+# ==========================================
+# OPTIONAL: FIGURES AND RESULTS
+# Uncomment if you don't want these on GitHub
+# ==========================================
+
+# figures/
+# plots/
+# results/
