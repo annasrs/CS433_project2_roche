@@ -231,6 +231,9 @@ data/interim/
 datasets/
 raw_data/
 processed_data/
+data/
+h5ad_files/
+
 
 # GEO downloads
 GSE*/

@@ -1,0 +1,46 @@
+====================================
+Dryad download started
+Job ID: 3239200
+Node: i12
+Date: lun 02 nov 2026 22:06:19 CET
+====================================
+Filesystem      Size  Used Avail Use% Mounted on
+shome           801T  276T  525T  35% /home
+Authenticating with Dryad...
+
+Retrieving dataset metadata...
+Dataset: Spatial gene expression in the mouse colon during experimental colitis measured with MERFISH
+Version URL: https://datadryad.org/api/v2/versions/286629
+
+Retrieving dataset files...
+
+Found 2 .h5ad files.
+Total size: 18.14 GB
+  adata_day35.h5ad (1.41 GB)
+  adata.h5ad (16.73 GB)
+
+Starting downloads...
+
+File 1/2
+
+Downloading: adata_day35.h5ad
+Successfully downloaded: adata_day35.h5ad
+
+File 2/2
+
+Downloading: adata.h5ad
+Successfully downloaded: adata.h5ad
+
+===================================
+DOWNLOAD SUMMARY
+===================================
+Successful: 2
+Failed: 0
+Output directory: /home/seres/CS433_project2_roche/h5ad_files
+
+Finished!
+====================================
+Download finished
+Exit code: 0
+Date: lun 02 nov 2026 22:23:06 CET
+====================================
