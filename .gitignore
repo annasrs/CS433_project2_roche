@@ -248,6 +248,8 @@ GSM*/
 *.RData
 *.h5ad
 *.h5seurat
+.Rhistory
+.Rprofile
 
 # Temporary files
 tmp/
@@ -262,3 +264,5 @@ cache/
 # figures/
 # plots/
 # results/
+
+
