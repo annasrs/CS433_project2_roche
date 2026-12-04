@@ -1,32 +1,51 @@
-suppressPackageStartupMessages({library(zellkonverter)
-library(SingleCellExperiment)
-library(splatter)})
+suppressPackageStartupMessages({
+  library(zellkonverter)
+  library(SingleCellExperiment)
+  library(splatter)
+  library(Matrix)
+})
 
-sce <- readH5AD("~/MA1/CS433_project2_roche/data/norman/perturb_processed.h5ad")
-#save.image("my_workspace.RData")
+# Load dataset
+sce <- readH5AD("~/MA1/CS433_project2_roche/data/GSE133344/adata.h5ad")
 
-# Extract metadata
-cell_meta <- as.data.frame(colData(sce))
+# Extract raw counts
+counts <- assay(sce, "counts")
 
-# Identify all unique perturbation conditions
-unique_conditions <- unique(cell_meta$condition)
+# Set random seed
+set.seed(123)
 
-# Count cells in each condition
-table(cell_meta$condition)
+# Select a subset of genes and cells
+gene_idx <- sample(seq_len(nrow(counts)), 5000)
+cell_idx <- sample(seq_len(ncol(counts)), 2000)
 
-cell_meta$Group <- as.factor(
-  match(cell_meta$condition, unique_conditions)
+# Extract subset and convert to dense matrix
+counts_sub <- as.matrix(counts[gene_idx, cell_idx])
+
+# Estimate Splatter parameters
+params <- splatEstimate(counts_sub)
+
+# Set simulation dimensions to match subset
+params <- setParams(
+  params,
+  nGenes = 5000,
+  batchCells = 2000
 )
 
-# Check the grouping
-table(cell_meta$Group)
+# Inspect parameters
+params
 
-group_mapping <- data.frame(
-  Group = seq_along(unique_conditions),
-  condition = unique_conditions
+# Simulate data
+sim <- splatSimulate(
+  params,
+  seed = 123
 )
 
-params <- splatEstimate(sce)
+# Extract simulated counts
+sim_counts <- assay(sim, "counts")
 
-library(SingleCellExperiment)
-library(splatter)
+# Check dimensions
+dim(sim_counts)
+
+# View simulated SingleCellExperiment
+sim
+
