@@ -1,5 +1,5 @@
 [project]
-name = "p2"
+name = "roche"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -7,20 +7,26 @@ authors = [
     { name = "Alexandre Flusin", email = "alex.flusin@gmail.com" },
     { name = "Elliot Currat", email = "elliot.currat@epfl.ch" },
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     "anndata>=0.13.4",
+    "decoupler>=2.3.1",
     "h5py>=3.16.0",
     "hdf5plugin>=7.1.0",
     "matplotlib>=3.11.2",
+    "networkx>=3.7",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
+    "pertpy>=1.5.2",
     "plotly>=7.2.0",
     "polars>=2.2.0",
     "pooch>=1.9.0",
     "pyarrow>=26.0.1",
     "requests>=2.34.2",
+    "scanpy>=1.13.0",
+    "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
+    "sergio-rs>=0.2.3",
 ]
 
 [dependency-groups]
@@ -32,6 +38,39 @@ dev = [
     "pyrefly>=1.5.2",
     "marimo>=0.26.1",
 ]
+
+# `uv sync --extra cpu` or use `uv sync --extra cu130`
+[project.optional-dependencies]
+cpu = [
+    "torch>=2.11.0",
+]
+cu130 = [
+    "torch>=2.11.0",
+]
+
+[tool.uv]
+conflicts = [
+    [
+        { extra = "cpu" },
+        { extra = "cu130" },
+    ],
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu130", extra = "cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
 
 [project.scripts]
 cs433-project2-roche = "cs433_project2_roche:main"
