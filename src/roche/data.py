@@ -1,4 +1,5 @@
 import re
+
 from pathlib import Path
 from os import PathLike, access, R_OK, W_OK
 
@@ -8,9 +9,14 @@ import pandas as pd
 import pertpy as pt
 # import h5py
 # import hdf5plugin
+from joblib import Memory
+
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
 RAW_DATA_PATH: Path = PROJECT_ROOT.joinpath("./data/raw/")
+
+CACHE_PATH = PROJECT_ROOT.joinpath("./.cache")
+_memory = Memory(CACHE_PATH, verbose=1)
 
 
 def check_path_exists(
@@ -44,12 +50,15 @@ def load_or_download_norman2019(
         return pt.data.norman_2019_raw() if raw else pt.data.norman_2019()
 
 
+@_memory.cache
 def prep_norman2019(
     pert_col: str = "pert",
     n_hvg: int = 2000,
     min_cells_per_gene: int = 100,
+    target_sum: float | None = 1E4,
+    log1p: bool = True,
 ) -> tuple[ad.AnnData, list[str]]:
-    """Load, normalize, and subset the Norman 2019 dataset to a fixed gene panel.
+    """Load, normalize, and subset the raw Norman 2019 dataset to a fixed gene panel.
 
     Swaps the ENSG index for HGNC/locus gene symbols, parses the dual-guide
     identities into canonical (i.e. easier to use) perturbation labels, log1p-
@@ -104,8 +113,13 @@ def prep_norman2019(
 
     # Filter ultra-sparse genes, then library-size and log1p normalize.
     sc.pp.filter_genes(adata, min_cells=min_cells_per_gene)
-    sc.pp.normalize_total(adata, target_sum=1e4)
-    sc.pp.log1p(adata)
+    # Note: we are working with one cell type, this library-size normalization
+    # is probably a good idea, as raw UMI counts vary substantially from cell to
+    # cell due to capture efficiency and sequencing depth.
+    if target_sum is not None:
+        sc.pp.normalize_total(adata, target_sum=target_sum) # pyrefly: ignore
+    if log1p:
+        sc.pp.log1p(adata)
 
     # Identify single-gene perturbations that exist in the expression matrix.
     var_set: set[str] = set(adata.var_names)
@@ -122,3 +136,11 @@ def prep_norman2019(
     adata = adata[:, panel].copy()
 
     return adata, singles
+
+
+def load_human_TF_list() -> list[str]:
+    filepath = RAW_DATA_PATH.joinpath("allTFs_hg38.txt")
+    if not check_path_exists(filepath, and_is_readable=True):
+        raise FileNotFoundError(f"Could not find {filepath!r}, download it from the GitHub repository.")
+    with open(filepath) as f:
+        return [line.rstrip() for line in f.readlines()]
