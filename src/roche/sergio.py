@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from typing import Self
 
@@ -63,6 +64,72 @@ class TechnicalNoise:
         return cls(library_mu=float(log_lib.mean()), library_sigma=float(log_lib.std()), **kwargs)
 
 
+def calibrated_k(
+    grn: GRN,
+    gene_means: Mapping[str, float],
+    *,
+    decay: float,
+    scale: float = 1.0,
+    k_scale: float = 1.0,
+    min_mean: float = 1e-3,
+) -> dict[tuple[str, str], float]:
+    """Edge strengths that put each target's mean-field steady state at its real mean.
+
+    SERGIO's production rate of a target is `sum_i |K_i| * f_i(x_i)`, where `f_i` is a
+    Hill function (or 1 - Hill for repression) whose half-response is the regulator's
+    mean expression (`h=None` in `sergio_rs`). At the regulators' means every `f_i` is
+    0.5, so the steady state is `0.5 * sum_i |K_i| / decay`, independent of how high
+    the regulators themselves are. Setting
+
+        K_i = sign(k_i) * k_scale * 2 * decay * scale * mean(target) * |k_i| / sum_j |k_j|
+
+    gives a steady state of `k_scale * scale * mean(target)`. The GRN's own `k` keeps
+    two roles: its sign (activation / repression) and its relative magnitude among the
+    regulators of the same target (how the target's production is shared). With all
+    `|k|` equal further tuned with.
+
+    Parameters
+    ----------
+    grn : GRN
+        Directed acyclic GRN with signed `k` on each edge.
+    gene_means : Mapping[str, float]
+        Real mean expression per gene (raw counts per cell), for every target gene.
+    decay : float
+        mRNA decay rate used in the simulation (same for all genes).
+    scale : float, default=1.0
+        Multiplier from real counts to SERGIO expression units.
+    k_scale : float, default=1.0
+        Global multiplier on all strengths (1.0 = targets at `scale * mean`).
+    min_mean : float, default=1e-3
+        Floor on target means, so unexpressed targets still get a positive strength.
+
+    Returns
+    -------
+    dict[tuple[str, str], float]
+        Signed strength per `(regulator, target)` edge.
+
+    Raises
+    ------
+    KeyError
+        If a target gene has no entry in `gene_means`.
+    """
+    out: dict[tuple[str, str], float] = {}
+    for target in grn.graph.nodes():
+        in_edges = list(grn.graph.in_edges(target, data=True))
+        if not in_edges:
+            continue
+        if str(target) not in gene_means:
+            raise KeyError(f"No real mean for target gene {target!r}.")
+        level: float = scale * max(float(gene_means[str(target)]), min_mean)
+        weights = np.array([abs(float(a["k"])) for _, _, a in in_edges])
+        # Edges with k == 0 carry no information on sharing: fall back to an equal split.
+        share = weights / weights.sum() if weights.sum() > 0 else np.full(len(in_edges), 1 / len(in_edges))
+        for (src, dst, attrs), w in zip(in_edges, share, strict=True):
+            sign: float = -1.0 if float(attrs["k"]) < 0 else 1.0
+            out[(str(src), str(dst))] = sign * k_scale * 2.0 * decay * level * float(w)
+    return out
+
+
 def simulate_adata(
     grn: GRN,
     *,
@@ -78,6 +145,9 @@ def simulate_adata(
     dt: float = 0.01,
     target_sum: float | None = None,
     log1p: bool = False,
+    gene_means: Mapping[str, float] | None = None,
+    scale: float = 1.0,
+    k_scale: float = 1.0,
     seed: int = 42,
 ) -> ad.AnnData:
     """Simulate scRNA-seq expression from a `GRN` using `sergio_rs`.
@@ -129,6 +199,15 @@ def simulate_adata(
     log1p : bool, default=False
         Whether to apply `scanpy.pp.log1p` to `adata.X` after optional
         library-size normalization.
+    gene_means : Mapping[str, float] | None, default=None
+        Real mean raw counts per gene. If given, edge strengths are calibrated with
+        `calibrated_k` so each target's steady state sits at `k_scale * scale *
+        mean`; the GRN's `k` then only sets signs and how a target's production is
+        shared among its regulators. If `None`, the GRN's `k` is used as is.
+    scale : float, default=1.0
+        Real counts to SERGIO units (only used with `gene_means`).
+    k_scale : float, default=1.0
+        Global multiplier on all edge strengths, calibrated or not.
     seed : int, default=42
         Random seed used for master-regulator sampling, SDE integration, and
         technical noise.
@@ -162,6 +241,11 @@ def simulate_adata(
     )
 
     # 1. Build the sergio_rs GRN directly from NetworkX edges.
+    edge_k: dict[tuple[str, str], float] = (
+        calibrated_k(grn, gene_means, decay=decay, scale=scale, k_scale=k_scale)
+        if gene_means is not None
+        else {(str(u), str(v)): k_scale * float(a["k"]) for u, v, a in grn.graph.edges(data=True)}
+    )
     rs_grn = sergio_rs.GRN()
     for src, dst, attrs in grn.graph.edges(data=True):
         reg = sergio_rs.Gene(name=str(src), decay=decay)
@@ -169,7 +253,7 @@ def simulate_adata(
         rs_grn.add_interaction(
             reg=reg,
             tar=tar,
-            k=float(attrs["k"]),
+            k=edge_k[(str(src), str(dst))],
             h=None,
             # Rust binding expects an integer Hill coefficient despite float type stubs.
             n=int(round(float(attrs.get("n", 2.0)))),
