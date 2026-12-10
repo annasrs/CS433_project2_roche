@@ -148,6 +148,7 @@ def simulate_adata(
     gene_means: Mapping[str, float] | None = None,
     scale: float = 1.0,
     k_scale: float = 1.0,
+    hill_n: int | None = None,
     seed: int = 42,
 ) -> ad.AnnData:
     """Simulate scRNA-seq expression from a `GRN` using `sergio_rs`.
@@ -208,6 +209,9 @@ def simulate_adata(
         Real counts to SERGIO units (only used with `gene_means`).
     k_scale : float, default=1.0
         Global multiplier on all edge strengths, calibrated or not.
+    hill_n : int | None, default=None
+        Hill coefficient for every edge, overriding the GRN's per-edge `n`. Must be an
+        integer: `sergio_rs` rejects non-integer coefficients.
     seed : int, default=42
         Random seed used for master-regulator sampling, SDE integration, and
         technical noise.
@@ -256,7 +260,7 @@ def simulate_adata(
             k=edge_k[(str(src), str(dst))],
             h=None,
             # Rust binding expects an integer Hill coefficient despite float type stubs.
-            n=int(round(float(attrs.get("n", 2.0)))),
+            n=hill_n if hill_n is not None else int(round(float(attrs.get("n", 2.0)))),
         )
     rs_grn.set_mrs()
     logger.debug("Initialized %d master regulators in sergio_rs.", len(grn.roots()))
@@ -319,3 +323,159 @@ def simulate_adata(
         float(np.asarray(sim_adata.X).mean()),
     )
     return sim_adata
+
+
+@dataclass(frozen=True)
+class SimParams:
+    """Global SERGIO parameters: the single parameter set that Bayesian optimization tunes.
+
+    Per-edge strengths are not tuned: with `gene_means`, `calibrated_k` derives every edge's
+    `K` from the target's real mean, the edge's sign and its share among the target's
+    regulators, and `k_scale` / `scale` rescale them all at once. Library size is not here
+    either: it is fitted to the real cells (`TechnicalNoise.from_counts`), not tuned.
+
+    Attributes
+    ----------
+    scale : float, default=1.0
+        Real counts to SERGIO expression units. Multiplies calibrated target levels and the
+        master-regulator rate ranges alike, so it changes absolute levels (hence the relative
+        size of SERGIO's intrinsic noise and the effect of clipping at 0) but not the ratio
+        of targets to master regulators.
+    k_scale : float, default=1.0
+        Global multiplier on all edge strengths (1.0 = targets at their calibrated means).
+    mr_scale : float, default=1.0
+        Extra multiplier on the master-regulator rate ranges, relative to the targets. Rates
+        are drawn by `sergio_rs.MrProfile.from_random` from `(0, 2)` and `(2, 4)` times
+        `scale * mr_scale`; per-gene rates are not possible in `sergio_rs`.
+    decay : float, default=0.8
+        mRNA decay rate of every gene. Calibrated target means do not depend on it (it is
+        part of the `K` rule); master-regulator levels and the dynamics do.
+    noise_s : float, default=0.1
+        Intrinsic (biological) noise amplitude of SERGIO's SDE.
+    hill_n : int, default=2
+        Hill coefficient of every edge (integer, enforced by `sergio_rs`).
+    dropout_k : float, default=100.0
+        Steepness of logistic dropout (100 with `dropout_q=0` = dropout off).
+    dropout_q : float, default=0.0
+        Percentile of log expression with 50% dropout probability.
+    outlier_mu : float, default=0.0
+        Log-mean multiplier of outlier genes in technical noise.
+    safety_iter, scale_iter, dt
+        SDE burn-in iterations, sampling factor and step size; fixed, not tuned.
+    """
+
+    scale: float = 1.0
+    k_scale: float = 1.0
+    mr_scale: float = 1.0
+    decay: float = 0.8
+    noise_s: float = 0.1
+    hill_n: int = 2
+    dropout_k: float = 100.0
+    dropout_q: float = 0.0
+    outlier_mu: float = 0.0
+    safety_iter: int = 150
+    scale_iter: int = 10
+    dt: float = 0.01
+
+    def updated(self, **changes: float) -> Self:
+        """Copy with some fields changed (e.g. a BO trial's suggestions); ints are rounded."""
+        unknown = set(changes) - set(asdict(self))
+        if unknown:
+            raise KeyError(f"Unknown SimParams fields: {sorted(unknown)}")
+        ints = {"hill_n", "safety_iter", "scale_iter"}
+        fixed = {k: int(round(v)) if k in ints else float(v) for k, v in changes.items()}
+        return type(self)(**(asdict(self) | fixed))
+
+    def mr_ranges(self) -> tuple[tuple[float, float], tuple[float, float]]:
+        """Master-regulator (low, high) rate ranges for `MrProfile.from_random`."""
+        m: float = self.scale * self.mr_scale
+        return (0.0, 2.0 * m), (2.0 * m, 4.0 * m)
+
+
+@dataclass(frozen=True)
+class Dim:
+    """One search-space dimension for Bayesian optimization."""
+
+    low: float
+    high: float
+    log: bool = True
+    integer: bool = False
+
+
+# Proposed BO search space. 
+SEARCH_SPACE: dict[str, Dim] = {
+    "scale": Dim(1.0, 1000.0),
+    "k_scale": Dim(0.25, 4.0),
+    "mr_scale": Dim(0.1, 10.0),
+    "decay": Dim(0.2, 5.0),
+    "noise_s": Dim(0.01, 3.0),
+    "hill_n": Dim(1, 4, log=False, integer=True),
+}
+# Technical dropout, off by default; add to the search to test it.
+DROPOUT_SPACE: dict[str, Dim] = {
+    "dropout_k": Dim(0.5, 100.0),
+    "dropout_q": Dim(0.0, 90.0, log=False),
+}
+
+
+def simulate_with_params(
+    grn: GRN,
+    params: SimParams,
+    *,
+    n_cells: int,
+    library: TechnicalNoise,
+    gene_means: Mapping[str, float] | None = None,
+    genes: list[str] | None = None,
+    seed: int = 0,
+) -> ad.AnnData:
+    """Simulate raw UMI counts from a `SimParams` (the entry point for optimization).
+
+    Parameters
+    ----------
+    grn : GRN
+        Directed acyclic GRN with signed `k` on each edge.
+    params : SimParams
+        Global parameters (see `SEARCH_SPACE` for the tuned ones).
+    n_cells : int
+        Number of cells (use the size of the real sample it is compared against).
+    library : TechnicalNoise
+        Library size fitted to real cells; its dropout and outlier fields are replaced by
+        those of `params`.
+    gene_means : Mapping[str, float] | None, optional
+        Real mean counts per gene for `calibrated_k`. `None` uses the GRN's raw `k`.
+    genes : list[str] | None, optional
+        Return the genes in this order (must all be GRN nodes); default: `sergio_rs` order.
+    seed : int, default=0
+        Simulation seed (also redraws master-regulator rates).
+
+    Returns
+    -------
+    ad.AnnData
+        Raw UMI counts in `X` (cells x genes).
+    """
+    low, high = params.mr_ranges()
+    noise = TechnicalNoise(
+        library_mu=library.library_mu,
+        library_sigma=library.library_sigma,
+        outlier_mu=params.outlier_mu,
+        dropout_k=params.dropout_k,
+        dropout_q=params.dropout_q,
+    )
+    sim = simulate_adata(
+        grn,
+        n_cells=n_cells,
+        decay=params.decay,
+        noise_s=params.noise_s,
+        noise_profile=noise,
+        mr_low_range=low,
+        mr_high_range=high,
+        safety_iter=params.safety_iter,
+        scale_iter=params.scale_iter,
+        dt=params.dt,
+        gene_means=gene_means,
+        scale=params.scale,
+        k_scale=params.k_scale,
+        hill_n=params.hill_n,
+        seed=seed,
+    )
+    return sim if genes is None else sim[:, genes].copy()
