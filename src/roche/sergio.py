@@ -76,8 +76,8 @@ def simulate_adata(
     safety_iter: int = 150,
     scale_iter: int = 10,
     dt: float = 0.01,
-    target_sum: float | None = 1e4,
-    log1p: bool = True,
+    target_sum: float | None = None,
+    log1p: bool = False,
     seed: int = 42,
 ) -> ad.AnnData:
     """Simulate scRNA-seq expression from a `GRN` using `sergio_rs`.
@@ -87,6 +87,12 @@ def simulate_adata(
     equations, and optionally applies technical noise, library-size scaling,
     and `log1p` transformation. Pre-normalized counts are always preserved in
     `adata.layers["counts"]`.
+
+    By default `adata.X` holds raw UMI counts and the realism metrics
+    (`roche.metrics`) expect: library size and sparsity are part of what a
+    simulation must match, normalization would hurt.
+    Pass `target_sum=1e4, log1p=True` for normalized output, e.g. for PCA plots
+    against normalized real data.
 
     Parameters
     ----------
@@ -117,10 +123,10 @@ def simulate_adata(
         Iteration scaling factor passed to `sergio_rs.Sim`.
     dt : float, default=0.01
         Euler-Maruyama integration step size.
-    target_sum : float | None, default=1e4
-        Target library size passed to `scanpy.pp.normalize_total`. Pass `None`
-        to skip library-size normalization.
-    log1p : bool, default=True
+    target_sum : float | None, default=None
+        Target library size passed to `scanpy.pp.normalize_total`. `None`
+        (default) skips library-size normalization.
+    log1p : bool, default=False
         Whether to apply `scanpy.pp.log1p` to `adata.X` after optional
         library-size normalization.
     seed : int, default=42
@@ -132,7 +138,9 @@ def simulate_adata(
     ad.AnnData
         Simulated dataset of shape `(n_cells * n_cell_types, n_genes)` with
         pre-normalized counts in `layers["counts"]` and source metadata in
-        `obs["source"]`.
+        `obs["source"]`. With the defaults, `X` equals `layers["counts"]`.
+        With `noise_profile=None` these are clean (non-integer) expression
+        values, not UMI counts.
 
     Raises
     ------
