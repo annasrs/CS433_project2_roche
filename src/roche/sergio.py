@@ -1,4 +1,6 @@
 import logging
+from dataclasses import asdict, dataclass
+from typing import Self
 
 import anndata as ad
 import matplotlib.pyplot as plt
@@ -7,6 +9,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import scanpy as sc
+import scipy.sparse as sp
 import sergio_rs
 
 from .grn import GRN
@@ -15,6 +18,51 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(format="[%(filename)s:%(lineno)s - %(funcName)20s() ] %(message)s")
 logger.addHandler(logging.NullHandler())
 
+
+@dataclass(frozen=True)
+class TechnicalNoise:
+    """Custom SERGIO technical noise, passed to `sergio_rs.add_technical_noise_custom`.
+
+    Applied to clean expression in SERGIO's order: outlier genes, library size, dropout,
+    then Poisson sampling to integer UMI counts (checked empirically on sergio_rs 0.2.x).
+
+    Attributes
+    ----------
+    library_mu : float
+        Mean of log library size. Each cell's total expression is rescaled to a draw from
+        LogNormal(library_mu, library_sigma) before dropout and Poisson sampling.
+    library_sigma : float
+        Standard deviation of log library size.
+    outlier_mu : float, default=0.0
+        Log-mean multiplier of outlier genes (outlier probability is fixed inside sergio_rs).
+    dropout_k : float, default=100.0
+        Steepness of the logistic dropout curve. With `dropout_q=0`, a steep curve keeps
+        essentially every count, i.e. dropout off (zeros match Poisson alone within ~1%).
+    dropout_q : float, default=0.0
+        Percentile of log expression at which a count has a 50% chance of being dropped.
+    """
+
+    library_mu: float
+    library_sigma: float
+    outlier_mu: float = 0.0
+    dropout_k: float = 100.0
+    dropout_q: float = 0.0
+
+    @classmethod
+    def from_counts(cls, counts: np.ndarray | sp.spmatrix, **kwargs: float) -> Self:
+        """Fit library size to real raw UMI counts (cells x genes).
+
+        `counts` must hold the same genes that will be simulated: library size depends on
+        the gene panel. Extra keyword arguments set the other fields.
+        """
+        lib: np.ndarray = np.asarray(counts.sum(axis=1), dtype=np.float64).ravel()
+        lib = lib[lib > 0]
+        if lib.size == 0:
+            raise ValueError("All cells have zero counts; cannot estimate library size.")
+        log_lib: np.ndarray = np.log(lib)
+        return cls(library_mu=float(log_lib.mean()), library_sigma=float(log_lib.std()), **kwargs)
+
+
 def simulate_adata(
     grn: GRN,
     *,
@@ -22,7 +70,7 @@ def simulate_adata(
     n_cell_types: int = 1,
     decay: float = 0.8,
     noise_s: float = 0.1,
-    noise_profile: sergio_rs.NoiseSetting | None = sergio_rs.NoiseSetting.DS6,
+    noise_profile: sergio_rs.NoiseSetting | TechnicalNoise | None = sergio_rs.NoiseSetting.DS6,
     mr_low_range: tuple[float, float] = (0.0, 2.0),
     mr_high_range: tuple[float, float] = (2.0, 4.0),
     safety_iter: int = 150,
@@ -52,9 +100,13 @@ def simulate_adata(
         Gene mRNA decay rate passed to `sergio_rs.Gene`.
     noise_s : float, default=0.1
         Biological noise amplitude in SERGIO's SDE solver.
-    noise_profile : sergio_rs.NoiseSetting | None, default=sergio_rs.NoiseSetting.DS6
-        Technical noise preset (outlier, library-size, dropout, and UMI count
-        conversion). Pass `None` to keep clean steady-state expression.
+    noise_profile : sergio_rs.NoiseSetting | TechnicalNoise | None, default=sergio_rs.NoiseSetting.DS6
+        Technical noise (outlier, library-size, dropout, and UMI count conversion).
+        Either a fixed SERGIO-paper preset (`sergio_rs.NoiseSetting`), or a
+        `TechnicalNoise` fitted to real data, e.g. `TechnicalNoise.from_counts(real)`.
+        The presets are not calibrated to any real dataset: DS6 gives ~75 UMIs per
+        cell, against ~1,500 for Norman 2019 control cells on 504 genes. Pass `None`
+        to keep clean steady-state expression.
     mr_low_range : tuple[float, float], default=(0.0, 2.0)
         Lower uniform sampling range for master-regulator basal rates.
     mr_high_range : tuple[float, float], default=(2.0, 4.0)
@@ -141,7 +193,10 @@ def simulate_adata(
     expr_np: np.ndarray = df_pl.drop("Genes").to_numpy()  # (n_genes, total_cells)
 
     # 4. Optionally apply technical noise (outliers, library size, dropout, UMI counts).
-    if noise_profile is not None:
+    if isinstance(noise_profile, TechnicalNoise):
+        logger.debug("Applying custom technical noise: %s.", noise_profile)
+        expr_np = sergio_rs.add_technical_noise_custom(expr_np, **asdict(noise_profile), seed=seed)
+    elif noise_profile is not None:
         logger.debug("Applying technical noise preset: %s.", noise_profile)
         expr_np = sergio_rs.add_technical_noise(expr_np, noise_profile, seed=seed)
     else:
