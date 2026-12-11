@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Self
 
@@ -18,6 +18,9 @@ from .grn import GRN
 logger = logging.getLogger(__name__)
 logging.basicConfig(format="[%(filename)s:%(lineno)s - %(funcName)20s() ] %(message)s")
 logger.addHandler(logging.NullHandler())
+
+# Name prefix of hidden driver genes (see `simulate_adata(hidden_drivers=True)`).
+DRIVER_PREFIX: str = "__driver__"
 
 
 @dataclass(frozen=True)
@@ -149,6 +152,8 @@ def simulate_adata(
     scale: float = 1.0,
     k_scale: float = 1.0,
     hill_n: int | None = None,
+    hidden_drivers: bool = False,
+    extra_genes: Sequence[str] | None = None,
     seed: int = 42,
 ) -> ad.AnnData:
     """Simulate scRNA-seq expression from a `GRN` using `sergio_rs`.
@@ -212,6 +217,18 @@ def simulate_adata(
     hill_n : int | None, default=None
         Hill coefficient for every edge, overriding the GRN's per-edge `n`. Must be an
         integer: `sergio_rs` rejects non-integer coefficients.
+    hidden_drivers : bool, default=False
+        Give every master regulator (gene without a regulator in `grn`) its own hidden
+        driver gene, with one edge driver -> gene calibrated like any other edge. The
+        drivers become `sergio_rs`'s master regulators (whose basal rates can only be
+        drawn at random), and every real gene becomes a target whose mean is set by
+        `calibrated_k`. Drivers are removed before technical noise, so they take no
+        part of the library size and never appear in the output. One driver per gene,
+        never shared, so drivers create no co-variation between real genes. Requires
+        `gene_means`.
+    extra_genes : Sequence[str] | None, default=None
+        Genes to simulate that have no edge in `grn` (only with `hidden_drivers`): each
+        gets its own driver, so it is simulated independently at its real mean.
     seed : int, default=42
         Random seed used for master-regulator sampling, SDE integration, and
         technical noise.
@@ -230,7 +247,12 @@ def simulate_adata(
     ValueError
         If `grn.graph` is empty or contains directed cycles.
     """
-    if grn.graph.number_of_edges() == 0:
+    extra: list[str] = [str(g) for g in (extra_genes or []) if g not in grn.graph]
+    if (hidden_drivers or extra) and gene_means is None:
+        raise ValueError("hidden_drivers and extra_genes require gene_means.")
+    if extra and not hidden_drivers:
+        raise ValueError("extra_genes (genes without edges) can only be simulated with hidden_drivers.")
+    if grn.graph.number_of_edges() == 0 and not extra:
         raise ValueError("Cannot simulate from an empty GRN (0 edges).")
     if not nx.is_directed_acyclic_graph(grn.graph):
         raise ValueError("Graph has cycles. Call grn.prune_cycles() first.")
@@ -262,6 +284,20 @@ def simulate_adata(
             # Rust binding expects an integer Hill coefficient despite float type stubs.
             n=hill_n if hill_n is not None else int(round(float(attrs.get("n", 2.0)))),
         )
+    if hidden_drivers:
+        # One driver per master regulator and per extra gene; its edge gets the full
+        # calibrated budget of the gene (single regulator, share 1).
+        driven: list[str] = grn.roots() + extra
+        for gene in driven:
+            level: float = scale * max(float(gene_means[gene]), 1e-3)  # type: ignore[index]
+            rs_grn.add_interaction(
+                reg=sergio_rs.Gene(name=f"{DRIVER_PREFIX}{gene}", decay=decay),
+                tar=sergio_rs.Gene(name=gene, decay=decay),
+                k=k_scale * 2.0 * decay * level,
+                h=None,
+                n=hill_n if hill_n is not None else 2,
+            )
+        logger.debug("Added %d hidden drivers (%d extra genes).", len(driven), len(extra))
     rs_grn.set_mrs()
     logger.debug("Initialized %d master regulators in sergio_rs.", len(grn.roots()))
 
@@ -285,6 +321,10 @@ def simulate_adata(
         seed=seed,
     )
     df_pl: pl.DataFrame = sim.simulate(mr_profile)
+    if hidden_drivers:
+        # Drop drivers before technical noise: library-size scaling shares each cell's
+        # total among all rows, so drivers left in would take counts from real genes.
+        df_pl = df_pl.filter(~pl.col("Genes").str.starts_with(DRIVER_PREFIX))
     gene_names: list[str] = df_pl["Genes"].to_list()
     expr_np: np.ndarray = df_pl.drop("Genes").to_numpy()  # (n_genes, total_cells)
 
@@ -426,6 +466,7 @@ def simulate_with_params(
     library: TechnicalNoise,
     gene_means: Mapping[str, float] | None = None,
     genes: list[str] | None = None,
+    hidden_drivers: bool = False,
     seed: int = 0,
 ) -> ad.AnnData:
     """Simulate raw UMI counts from a `SimParams` (the entry point for optimization).
@@ -444,7 +485,11 @@ def simulate_with_params(
     gene_means : Mapping[str, float] | None, optional
         Real mean counts per gene for `calibrated_k`. `None` uses the GRN's raw `k`.
     genes : list[str] | None, optional
-        Return the genes in this order (must all be GRN nodes); default: `sergio_rs` order.
+        Return the genes in this order; default: `sergio_rs` order. Without hidden
+        drivers they must all be GRN nodes; with them, genes outside the GRN are
+        simulated too (each through its own driver, at its real mean).
+    hidden_drivers : bool, default=False
+        See `simulate_adata`. Requires `gene_means`.
     seed : int, default=0
         Simulation seed (also redraws master-regulator rates).
 
@@ -476,6 +521,8 @@ def simulate_with_params(
         scale=params.scale,
         k_scale=params.k_scale,
         hill_n=params.hill_n,
+        hidden_drivers=hidden_drivers,
+        extra_genes=genes if hidden_drivers else None,
         seed=seed,
     )
     return sim if genes is None else sim[:, genes].copy()
