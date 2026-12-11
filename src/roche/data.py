@@ -4,6 +4,7 @@ from pathlib import Path
 from os import PathLike, access, R_OK, W_OK
 
 import anndata as ad
+import numpy as np
 import scanpy as sc
 import pandas as pd
 import pertpy as pt
@@ -45,7 +46,7 @@ def load_or_download_norman2019(
     if check_path_exists(dataset_path):
         return ad.read_h5ad(dataset_path)
     else:
-        RAW_DATA_PATH.mkdir(parents=True)
+        RAW_DATA_PATH.mkdir(parents=True, exist_ok=True)
         sc.settings.datasetdir = RAW_DATA_PATH
         return pt.data.norman_2019_raw() if raw else pt.data.norman_2019()
 
@@ -75,7 +76,8 @@ def prep_norman2019(
 
     Returns:
         A tuple `(adata, singles)` where `adata` is the normalized,
-        gene-subsetted `AnnData` object and `singles` is the sorted list of
+        gene-subsetted `AnnData` object (raw UMI counts in
+        `adata.layers["counts"]`) and `singles` is the sorted list of
         single-gene perturbation names present in `adata.var_names`.
     """
 
@@ -113,6 +115,8 @@ def prep_norman2019(
 
     # Filter ultra-sparse genes, then library-size and log1p normalize.
     sc.pp.filter_genes(adata, min_cells=min_cells_per_gene)
+    # Keep raw UMI counts: realism metrics and library-size fitting need them.
+    adata.layers["counts"] = adata.X.copy()
     # Note: we are working with one cell type, this library-size normalization
     # is probably a good idea, as raw UMI counts vary substantially from cell to
     # cell due to capture efficiency and sequencing depth.
@@ -136,6 +140,63 @@ def prep_norman2019(
     adata = adata[:, panel].copy()
 
     return adata, singles
+
+
+def split_halves(conditions: pd.Series, seed: int) -> pd.Series:
+    """Split every condition's cells into a fit half and a held-out half.
+
+    The split is stratified: each condition (control, each perturbation) is
+    halved on its own, so every condition appears in both halves in the same
+    proportion. Within a condition, cells are permuted with
+    `numpy.random.default_rng(seed)` and the first `n // 2` go to "fit", the rest
+    to "held" (the rule of FastIteration's `split_half`, so a condition with an
+    odd count gives the extra cell to "held", and a 1-cell condition is held-out only).
+
+    Args:
+        conditions: Condition label per cell (e.g. `adata.obs["pert"]`).
+        seed: Split seed. Different seeds give different, independent splits.
+
+    Returns:
+        A categorical `pd.Series` with the same index, values "fit" or "held".
+    """
+    if conditions.isna().any():
+        raise ValueError("Condition labels contain missing values.")
+    labels: np.ndarray = conditions.astype(str).to_numpy()
+    out: np.ndarray = np.full(len(labels), "held", dtype=object)
+    for cond in sorted(set(labels)):
+        idx: np.ndarray = np.flatnonzero(labels == cond)
+        perm: np.ndarray = np.random.default_rng(seed).permutation(len(idx))
+        out[idx[perm[: len(idx) // 2]]] = "fit"
+    return pd.Series(
+        pd.Categorical(out, categories=["fit", "held"]), index=conditions.index, name=f"split_{seed}"
+    )
+
+
+def add_splits(
+    adata: ad.AnnData, seeds: list[int] | range, pert_col: str = "pert"
+) -> list[str]:
+    """Add one stratified fit/held-out split per seed as `adata.obs["split_<seed>"]`.
+
+    Repeating the whole analysis over several split seeds shows how much a result
+    depends on which cells were used for fitting. Everything that learns from data
+    (GRN inference, calibration, Bayesian optimization) must use the fit half of
+    the split it is evaluated on, and nothing from its held-out half.
+
+    Returns:
+        The names of the added columns.
+    """
+    cols: list[str] = []
+    for seed in seeds:
+        col = f"split_{seed}"
+        adata.obs[col] = split_halves(adata.obs[pert_col], seed)
+        cols.append(col)
+    return cols
+
+
+def fit_held(adata: ad.AnnData, split_col: str) -> tuple[ad.AnnData, ad.AnnData]:
+    """Return the (fit, held-out) halves of `adata` for one split column (as copies)."""
+    split = adata.obs[split_col].astype(str)
+    return adata[(split == "fit").to_numpy()].copy(), adata[(split == "held").to_numpy()].copy()
 
 
 def load_human_TF_list() -> list[str]:
