@@ -47,12 +47,11 @@ def _cell_summaries(X: sp.spmatrix) -> dict[str, np.ndarray]:
 
 
 def _gene_correlations(
-    X: sp.spmatrix, n_genes: int, n_cells: int, rng: np.random.Generator
+    X: sp.spmatrix, top: np.ndarray, n_cells: int, rng: np.random.Generator
 ) -> np.ndarray:
-    # Spearman correlations among the most expressed genes, on depth-normalized log counts.
+    # Spearman correlations among the genes, on depth-normalized log counts.
     X = sp.csr_matrix(X)
     cells = rng.choice(X.shape[0], min(n_cells, X.shape[0]), replace=False)
-    top = np.argsort(-np.asarray(X.mean(0)).ravel())[:n_genes]
     sub = X[cells][:, top].toarray()
     sub = np.log1p(sub / np.maximum(sub.sum(1, keepdims=True), 1) * 1e4)
     rho = spearmanr(sub).statistic
@@ -77,10 +76,12 @@ def compare(
     s = _gene_summaries(sim) | _cell_summaries(sim)
     out = {f"ks_{k}": float(ks_2samp(r[k], s[k]).statistic) for k in r}
     out["mean_var_trend_mae"] = _mean_var_trend_mae(r, s)
+    # The real data's most expressed genes, used for both, so the same gene pairs are compared.
+    top = np.argsort(-np.asarray(sp.csr_matrix(real).mean(0)).ravel())[:n_corr_genes]
     out["ks_gene_corr"] = float(
         ks_2samp(
-            _gene_correlations(real, n_corr_genes, n_corr_cells, rng),
-            _gene_correlations(sim, n_corr_genes, n_corr_cells, rng),
+            _gene_correlations(real, top, n_corr_cells, rng),
+            _gene_correlations(sim, top, n_corr_cells, rng),
         ).statistic
     )
     return out
