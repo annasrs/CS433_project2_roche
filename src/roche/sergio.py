@@ -342,8 +342,6 @@ def simulate_adata(
         expr_np = sergio_rs.add_technical_noise(expr_np, noise_profile, seed=seed)
     else:
         logger.debug("Skipping technical noise (noise_profile=None).")
-    if noise_profile is not None and (np.asarray(expr_np) < 0).any():
-        raise FloatingPointError("sergio_rs technical noise returned negative counts.")
 
     # Transpose to (cells, genes) for AnnData.
     counts: np.ndarray = expr_np.T.astype(np.float32)

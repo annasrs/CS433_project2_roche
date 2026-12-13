@@ -44,7 +44,7 @@ def make_evaluate(
                 grn, params, n_cells=real.shape[0], library=library, gene_means=gene_means,
                 genes=genes, hidden_drivers=hidden_drivers, seed=s,
             )
-            S = sp.csr_matrix(np.asarray(sim.X, dtype=np.float64))
+            S = sp.csr_matrix(sim.X, dtype=np.float64)
             rows.append(metrics.score(real, S, s, floor, wass_floor=wass_floor))
         out = {k: float(np.mean([r[k] for r in rows])) for k in rows[0]}
         out |= {f"{k}_sd": float(np.std([r[k] for r in rows])) for k in OBJECTIVES}
@@ -76,8 +76,7 @@ def run_bo(
 
     Trial 0 is `start`. The next `n_startup_trials` are random (TPE needs some points before
     it can model which regions are good); after that TPE proposes points where good trials
-    were more likely than bad ones. A trial whose simulation fails or scores NaN is recorded
-    as failed and ignored by TPE.
+    were more likely than bad ones. A simulation error stops the run.
     """
     if objective not in OBJECTIVES:
         raise ValueError(f"objective must be one of {OBJECTIVES}")
@@ -93,27 +92,16 @@ def run_bo(
     def objective_fn(trial: optuna.Trial) -> float:
         params = start.updated(**{k: _suggest(trial, k, d) for k, d in space.items()})
         t = time.time()
-        try:
-            m = evaluate(params)
-        except (KeyboardInterrupt, SystemExit):
-            raise
-        except BaseException as exc:  # sergio_rs panics subclass BaseException, not Exception
-            if trial.number == 0:  # the start point must work, else every failure is a bug
-                raise RuntimeError("start trial failed; not a parameter problem") from exc
-            logger.warning("Trial %d failed: %s", trial.number, exc)
-            return float("nan")
+        m = evaluate(params)
         for k, v in m.items():
             trial.set_user_attr(k, v)
         trial.set_user_attr("seconds", time.time() - t)
         value = m[objective]
         logger.info("trial %3d  %s=%.4f  best=%.4f", trial.number, objective, value,
-                    min([value] + [x.value for x in study.trials if x.value is not None and np.isfinite(x.value)]))
+                    min([value] + [x.value for x in study.trials if x.value is not None]))
         return value
 
     study.optimize(objective_fn, n_trials=n_trials)
-    n_failed = sum(t.state.name != "COMPLETE" for t in study.trials)
-    if n_failed > 0.2 * n_trials:
-        raise RuntimeError(f"{n_failed}/{n_trials} trials failed; check the logs")
     rows = [
         {"trial": t.number, "state": t.state.name, "objective": t.value, **t.params, **t.user_attrs}
         for t in study.trials
