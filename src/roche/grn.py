@@ -16,7 +16,6 @@ from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(format="[%(filename)s:%(lineno)s - %(funcName)20s() ] %(message)s")
 logger.addHandler(logging.NullHandler())
 
 T = TypeVar("T")
@@ -318,9 +317,16 @@ class GRN:
         ]
         if not valid_regs:
             raise ValueError(f"No valid regulators with at least {min_cells} cells.")
-        logger.debug(f"Filterd-out regulators with too few perturbed cells, {len(regulators)} left")
 
-        # Run differential expression against controls
+        logger.debug(
+            "Filtered out regulators with too few perturbed cells, %d/%d left.",
+            len(valid_regs),
+            len(regulators),
+        )
+
+        # Work on a copy of only the tested groups + controls so caller's adata (or view) is untouched.
+        keep_groups = set(valid_regs) | {control_label}
+        de_adata = adata[adata.obs[pert_colname].isin(keep_groups)].copy()
         logger.info(
             "Running t-test DE for %d/%d regulators against '%s' (%d control cells).",
             len(valid_regs),
@@ -328,8 +334,10 @@ class GRN:
             control_label,
             int(counts.get(control_label, 0)),
         )
+
+        # Run differential expression against controls
         sc.tl.rank_genes_groups(
-            adata,
+            de_adata,
             groupby=pert_colname,
             groups=valid_regs,
             reference=control_label,
@@ -344,7 +352,7 @@ class GRN:
             total=len(valid_regs),
             enabled=show_progress,
         ):
-            df: pd.DataFrame = sc.get.rank_genes_groups_df(adata, group=reg)
+            df: pd.DataFrame = sc.get.rank_genes_groups_df(de_adata, group=reg)
             hits: pd.DataFrame = (
                 df[
                     (df["names"] != reg)

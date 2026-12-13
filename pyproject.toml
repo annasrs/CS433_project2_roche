@@ -46,10 +46,12 @@ dev = [
 cpu = [
     "torch>=2.11.0",
     "regdiffusion>=0.2.5",
+    "sbi>=0.28.0",
 ]
 cu130 = [
     "torch>=2.11.0",
     "regdiffusion>=0.2.5",
+    "sbi>=0.28.0",
 ]
 
 [tool.uv]
