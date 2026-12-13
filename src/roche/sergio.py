@@ -329,6 +329,11 @@ def simulate_adata(
     expr_np: np.ndarray = df_pl.drop("Genes").to_numpy()  # (n_genes, total_cells)
 
     # 4. Optionally apply technical noise (outliers, library size, dropout, UMI counts).
+    if noise_profile is not None:
+        # sergio_rs's count sampling returns -1 instead of 0 for expression below ~1e-16
+        # (repressed genes reach 1e-20 with Hill n >= 3). A rate of 1e-12 gives 0 counts with
+        # probability 1 - 1e-12, so zeroing below it changes no distribution.
+        expr_np = np.where(expr_np < 1e-12, 0.0, expr_np)
     if isinstance(noise_profile, TechnicalNoise):
         logger.debug("Applying custom technical noise: %s.", noise_profile)
         expr_np = sergio_rs.add_technical_noise_custom(expr_np, **asdict(noise_profile), seed=seed)
@@ -337,6 +342,8 @@ def simulate_adata(
         expr_np = sergio_rs.add_technical_noise(expr_np, noise_profile, seed=seed)
     else:
         logger.debug("Skipping technical noise (noise_profile=None).")
+    if noise_profile is not None and (np.asarray(expr_np) < 0).any():
+        raise FloatingPointError("sergio_rs technical noise returned negative counts.")
 
     # Transpose to (cells, genes) for AnnData.
     counts: np.ndarray = expr_np.T.astype(np.float32)
