@@ -3,7 +3,6 @@
 import logging
 import pickle
 from collections.abc import Iterable, Iterator
-from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Self, TypeVar
@@ -531,7 +530,7 @@ class GRN:
         control_label: str = "control",
         min_cells: int = 20,
         sign_from_corr: bool = True,
-        n_steps: int = 300,
+        n_steps: int = 400,
         device: str | None = None,
         max_edges: int = 1000,
         k_range: tuple[float, float] = (0.5, 3.0),
@@ -569,7 +568,7 @@ class GRN:
             If True, use the sign of pairwise Pearson correlation across cells
             for any regulator without perturbation shift data. If False, those
             edges default to positive (+1.0).
-        n_steps : int, default=1000
+        n_steps : int, default=400
             Number of training iterations passed to `RegDiffusionTrainer`.
         device : str | None, optional
             PyTorch device (`"cuda"`, `"mps"`, or `"cpu"`). If None, uses
@@ -692,11 +691,6 @@ class GRN:
             logger.info(
                 "Computing Pearson correlation fallback signs for %d regulators.",
                 len(valid_regs) - len(shifts),
-            )
-            dense_x: np.ndarray = (
-                adata.X.toarray()
-                if sp.sparse.issparse(adata.X)
-                else np.asarray(adata.X, dtype=float)
             )
             corr = np.nan_to_num(np.corrcoef(x_rd, rowvar=False), nan=0.0)
 

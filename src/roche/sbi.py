@@ -252,8 +252,8 @@ class SBIPipeline:
                 self.summary_fn is summarize_counts and x.shape[1] != 30
             ):
                 raise ValueError(
-                    f"Cache has {theta.shape[1]} params, expected {n_params}. "
-                    "Pass overwrite=True to regenerate."
+                    f"Cache shape mismatch (got theta={tuple(theta.shape)}, x={tuple(x.shape)}; "
+                    f"expected n_params={n_params}, x_dim=30). Pass overwrite=True to regenerate."
                 )
             logger.info("Loaded %d cached simulations from %s.", len(theta), cache)
             return theta, x

@@ -236,7 +236,10 @@ class SergioSimulator:
             p.dropout_q,
             seed,
         )
-        return np.asarray(counts_g_x_c, dtype=np.float32).T
+        counts = np.asarray(counts_g_x_c, dtype=np.float32).T
+        if (counts < 0).any():
+            raise FloatingPointError("sergio_rs technical noise returned negative counts.")
+        return counts
 
     def simulate_anndata(
         self,
