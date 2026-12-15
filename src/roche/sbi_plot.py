@@ -8,7 +8,63 @@ from sbi.analysis import pairplot
 import seaborn as sns
 import torch
 
-from roche.sbi import SBIResult, SUMMARY_STAT_NAMES
+from roche.sbi import SBIResult, _track
+from roche.sim import SimParams
+
+SUMMARY_STAT_NAMES: tuple[str, ...] = (
+    # Cell library totals (5)
+    "cell_lib_q10",
+    "cell_lib_q25",
+    "cell_lib_q50",
+    "cell_lib_q75",
+    "cell_lib_q90",
+    # Gene mean expression (5)
+    "gene_mean_q25",
+    "gene_mean_q50",
+    "gene_mean_q75",
+    "gene_mean_q90",
+    "gene_mean_q99",
+    # Gene dispersion & overdispersion (6)
+    "gene_std_q25",
+    "gene_std_q50",
+    "gene_std_q75",
+    "gene_std_q90",
+    "log_fano_q50",
+    "log_fano_q75",
+    # Sparsity & paired mean-dropout curve (5)
+    "zero_frac_global",
+    "zero_in_mean_q1",
+    "zero_in_mean_q2",
+    "zero_in_mean_q3",
+    "zero_in_mean_q4",
+    # Off-diagonal gene-gene correlations (6)
+    "corr_mean",
+    "corr_std",
+    "corr_q50",
+    "corr_q95",
+    "corr_gt_0.1",
+    "corr_gt_0.2",
+    # Top-3 PCA explained variance ratios (3)
+    "pca_evr_1",
+    "pca_evr_2",
+    "pca_evr_3",
+)
+
+
+def summarize_posterior(result: SBIResult, samples: torch.Tensor) -> pd.DataFrame:
+    """Return a DataFrame of 5/50/95% credible intervals alongside prior bounds."""
+    names = SimParams.names()
+    arr = samples.numpy()
+    return pd.DataFrame(
+        {
+            "parameter": list(names),
+            "q05": np.quantile(arr, 0.05, axis=0),
+            "median": np.median(arr, axis=0),
+            "q95": np.quantile(arr, 0.95, axis=0),
+            "prior_low": [result.bounds[n][0] for n in names],
+            "prior_high": [result.bounds[n][1] for n in names],
+        }
+    )
 
 
 def plot_prior_coverage(
@@ -20,17 +76,16 @@ def plot_prior_coverage(
     obs_label: str = "Real (controls)",
     figsize: tuple[float, float] = (13.0, 4.8),
 ) -> plt.Figure:
-    """Check whether observed summary stats lie inside the prior simulation cloud.
-
-    Left panel: 2D PCA of standardized simulated summary vectors with `x_obs`
-    overlaid. Right panel: top-`k` summary stats ranked by |z-score| relative
-    to the prior so any out-of-range feature is immediately visible.
-    """
+    """2D summary-stat PCA + top-|z| observed stats vs. prior simulation cloud."""
     sim_np = (
-        x_sim.detach().cpu().numpy() if isinstance(x_sim, torch.Tensor) else np.asarray(x_sim)
+        x_sim.detach().cpu().numpy()
+        if isinstance(x_sim, torch.Tensor)
+        else np.asarray(x_sim)
     )
     obs_np = (
-        x_obs.detach().cpu().numpy() if isinstance(x_obs, torch.Tensor) else np.asarray(x_obs)
+        x_obs.detach().cpu().numpy()
+        if isinstance(x_obs, torch.Tensor)
+        else np.asarray(x_obs)
     ).ravel()
 
     mu = sim_np.mean(axis=0)
@@ -45,7 +100,9 @@ def plot_prior_coverage(
 
     fig, axes = plt.subplots(1, 2, figsize=figsize)
 
-    axes[0].scatter(pcs_sim[:, 0], pcs_sim[:, 1], alpha=0.45, s=18, label="Prior simulations")
+    axes[0].scatter(
+        pcs_sim[:, 0], pcs_sim[:, 1], alpha=0.45, s=18, label="Prior simulations"
+    )
     axes[0].scatter(
         pcs_obs[0],
         pcs_obs[1],
@@ -86,19 +143,28 @@ def plot_training_loss(
     *,
     figsize: tuple[float, float] = (6.8, 4.2),
 ) -> plt.Figure:
-    """Plot NPE train vs. internal validation negative log-likelihood per epoch.
-
-    Detects overfitting (validation NLL climbs while train keeps falling) or
-    early-stopping issues before trusting posterior samples.
-    """
+    """Plot NPE train vs. internal validation negative log-likelihood per epoch."""
+    n_weights = sum(
+        p.numel() for p in result.density_estimator.parameters() if p.requires_grad
+    )
     fig, ax = plt.subplots(figsize=figsize)
     if not result.train_loss and not result.val_loss:
         ax.text(0.5, 0.5, "No loss history recorded.", ha="center", va="center")
         return fig
 
-    ax.plot(np.arange(1, len(result.train_loss) + 1), result.train_loss, label="Train NLL", lw=2)
+    ax.plot(
+        np.arange(1, len(result.train_loss) + 1),
+        result.train_loss,
+        label="Train NLL",
+        lw=2,
+    )
     if result.val_loss:
-        ax.plot(np.arange(1, len(result.val_loss) + 1), result.val_loss, label="Val NLL", lw=2)
+        ax.plot(
+            np.arange(1, len(result.val_loss) + 1),
+            result.val_loss,
+            label="Val NLL",
+            lw=2,
+        )
         best = int(np.argmin(result.val_loss))
         ax.axvline(
             best + 1,
@@ -108,7 +174,7 @@ def plot_training_loss(
             label=f"Best val (ep {best + 1}: {result.val_loss[best]:.2f})",
         )
 
-    ax.set_title(f"NPE Training Curve ({result.num_trainable_params:,} params)")
+    ax.set_title(f"NPE Training Curve ({n_weights:,} params)")
     ax.set_xlabel("Epoch")
     ax.set_ylabel("Negative log-likelihood")
     ax.legend()
@@ -124,21 +190,24 @@ def plot_param_recovery(
     show_progress: bool = True,
     ncols: int = 3,
 ) -> plt.Figure:
-    """Plot true vs. posterior mean (+/- 1 std) on held-out `sergio_rs` runs.
+    """Plot true vs. posterior mean (+/- 1 std) on the outer held-out `sergio_rs` runs."""
+    n = min(max_eval, len(result.x_val))
+    means, stds = [], []
+    for i in _track(range(n), description="Evaluating recovery", enabled=show_progress):
+        s = result.sample(result.x_val[i], n_samples=n_samples)
+        means.append(s.mean(dim=0))
+        stds.append(s.std(dim=0))
 
-    Shows which parameters are genuinely identifiable from the summary stats
-    before running inference on real data.
-    """
-    true_np, mean_np, std_np = result.evaluate_recovery(
-        max_eval=max_eval, n_samples=n_samples, show_progress=show_progress
-    )
-    n_params = len(result.param_names)
-    nrows = math.ceil(n_params / ncols)
+    true_np = result.theta_val[:n].numpy()
+    mean_np = torch.stack(means).numpy()
+    std_np = torch.stack(stds).numpy()
 
+    names = SimParams.names()
+    nrows = math.ceil(len(names) / ncols)
     fig, axes = plt.subplots(nrows, ncols, figsize=(3.8 * ncols, 3.3 * nrows))
     flat_axes = np.atleast_1d(axes).ravel()
 
-    for j, name in enumerate(result.param_names):
+    for j, name in enumerate(names):
         ax = flat_axes[j]
         lo, hi = result.bounds[name]
         r = (
@@ -146,7 +215,6 @@ def plot_param_recovery(
             if np.std(mean_np[:, j]) > 1e-12
             else float("nan")
         )
-
         ax.errorbar(
             true_np[:, j],
             mean_np[:, j],
@@ -163,7 +231,7 @@ def plot_param_recovery(
         ax.set_xlabel("True")
         ax.set_ylabel("Posterior mean ± std")
 
-    for ax in flat_axes[n_params:]:
+    for ax in flat_axes[len(names) :]:
         ax.set_visible(False)
 
     fig.suptitle("In-Distribution Parameter Recovery (Held-Out sergio_rs)", y=1.02)
@@ -177,21 +245,10 @@ def plot_posterior_pairplot(
     *,
     figsize: tuple[float, float] = (9.0, 9.0),
 ) -> plt.Figure:
-    """Plot 1D and 2D posterior marginals bounded by the prior box.
-
-    Check for mass jammed against prior walls (widen bounds) and diagonal
-    ridges (parameters compensating for each other).
-    """
-    limits = [
-        [float(result.bounds[n][0]), float(result.bounds[n][1])]
-        for n in result.param_names
-    ]
-    fig, _ = pairplot(
-        samples,
-        limits=limits,
-        labels=list(result.param_names),
-        figsize=figsize,
-    )
+    """Plot 1D and 2D posterior marginals bounded by the prior box."""
+    names = SimParams.names()
+    limits = [[float(result.bounds[n][0]), float(result.bounds[n][1])] for n in names]
+    fig, _ = pairplot(samples, limits=limits, labels=list(names), figsize=figsize)
     return fig
 
 
@@ -206,16 +263,7 @@ def plot_ppc(
     seed: int = 0,
     figsize: tuple[float, float] = (12.0, 9.0),
 ) -> plt.Figure:
-    """Four-panel Posterior Predictive Check on raw UMI counts (log1p-transformed).
-
-    Panels
-    ------
-    1. Gene mean vs. variance (`log1p` scale).
-    2. Gene mean vs. zero fraction (dropout curve).
-    3. Off-diagonal gene-gene Pearson correlation KDE.
-    4. Joint PCA of Real vs. Posterior only (`prior_counts` is omitted here so
-       an extreme prior draw does not dominate PC1).
-    """
+    """Four-panel Posterior Predictive Check on raw UMI counts (log1p-transformed)."""
     rng = np.random.default_rng(seed)
     n_sub = min(len(real_counts), len(post_counts))
     real_sub = real_counts[rng.choice(len(real_counts), size=n_sub, replace=False)]
@@ -225,7 +273,10 @@ def plot_ppc(
         post_label: (post_counts, np.log1p(post_counts.astype(np.float64))),
     }
     if prior_counts is not None:
-        datasets[prior_label] = (prior_counts, np.log1p(prior_counts.astype(np.float64)))
+        datasets[prior_label] = (
+            prior_counts,
+            np.log1p(prior_counts.astype(np.float64)),
+        )
 
     stats_df = pd.concat(
         [
@@ -244,11 +295,19 @@ def plot_ppc(
 
     fig, axes = plt.subplots(2, 2, figsize=figsize)
 
-    sns.scatterplot(data=stats_df, x="mean", y="var", hue="source", alpha=0.6, s=24, ax=axes[0, 0])
+    sns.scatterplot(
+        data=stats_df, x="mean", y="var", hue="source", alpha=0.6, s=24, ax=axes[0, 0]
+    )
     axes[0, 0].set_title("Gene Mean vs. Variance (log1p UMI)")
 
     sns.scatterplot(
-        data=stats_df, x="mean", y="zero_frac", hue="source", alpha=0.6, s=24, ax=axes[0, 1]
+        data=stats_df,
+        x="mean",
+        y="zero_frac",
+        hue="source",
+        alpha=0.6,
+        s=24,
+        ax=axes[0, 1],
     )
     axes[0, 1].set_title("Gene Mean vs. Zero Fraction (Dropout)")
 
@@ -256,12 +315,17 @@ def plot_ppc(
         with np.errstate(divide="ignore", invalid="ignore"):
             corr = np.nan_to_num(np.corrcoef(log_x, rowvar=False), nan=0.0)
         tri = corr[np.triu_indices(corr.shape[0], k=1)]
-        style = {"color": "black", "ls": "--", "lw": 2} if label == real_label else {"lw": 2}
+        style = (
+            {"color": "black", "ls": "--", "lw": 2}
+            if label == real_label
+            else {"lw": 2}
+        )
         sns.kdeplot(tri, label=label, ax=axes[1, 0], **style)
     axes[1, 0].set_title("Off-Diagonal Gene-Gene Correlations")
     axes[1, 0].set_xlabel("Pearson r")
     axes[1, 0].legend()
 
+    # Omit prior_counts from Joint PCA so extreme prior outliers don't crush PC1.
     real_log, post_log = datasets[real_label][1], datasets[post_label][1]
     all_x = np.vstack([real_log, post_log])
     all_labels = np.concatenate(
@@ -272,7 +336,9 @@ def plot_ppc(
     coords = u[:, :2] * sv[:2]
     evr = (sv**2) / np.sum(sv**2)
 
-    sns.scatterplot(x=coords[:, 0], y=coords[:, 1], hue=all_labels, alpha=0.45, s=18, ax=axes[1, 1])
+    sns.scatterplot(
+        x=coords[:, 0], y=coords[:, 1], hue=all_labels, alpha=0.45, s=18, ax=axes[1, 1]
+    )
     axes[1, 1].set_title(f"Joint PCA ({real_log.shape[1]} GRN genes)")
     axes[1, 1].set_xlabel(f"PC1 ({evr[0] * 100:.1f}%)")
     axes[1, 1].set_ylabel(f"PC2 ({evr[1] * 100:.1f}%)")

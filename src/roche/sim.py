@@ -1,3 +1,5 @@
+# src/roche/sim.py
+
 from collections.abc import Sequence
 from dataclasses import dataclass, fields
 import logging
@@ -20,7 +22,7 @@ logger.addHandler(logging.NullHandler())
 
 @dataclass(frozen=True)
 class SimParams:
-    """Six continuous parameters inferred by SBI for a fixed GRN topology.
+    """Seven continuous parameters inferred by SBI for a fixed GRN topology.
 
     Attributes
     ----------
@@ -28,22 +30,25 @@ class SimParams:
         Global multiplier applied to all GRN edge weights `k`.
     noise_s : float
         Biological SDE noise amplitude passed to `sergio_rs.Sim`.
-    lib_log_mean : float
-        Mean of the log-normal per-cell capture/library multiplier.
-    lib_log_std : float
-        Standard deviation of the log-normal per-cell capture multiplier.
-    drop_midpoint : float
-        Inflection point (in `log1p(rate)` space) of the logistic dropout curve.
-    drop_shape : float
-        Steepness of the logistic dropout curve.
+    outlier_mu : float
+        Log-normal mean for SERGIO outlier-gene amplification.
+    library_mu : float
+        Log-normal mean of per-cell target library size (sum across panel genes).
+    library_sigma : float
+        Log-normal standard deviation of per-cell target library size.
+    dropout_k : float
+        Shape (steepness) of SERGIO's logistic dropout curve.
+    dropout_q : float
+        Percentile/quantile setting the logistic dropout inflection point.
     """
 
     k_scale: float
     noise_s: float
-    lib_log_mean: float
-    lib_log_std: float
-    drop_midpoint: float
-    drop_shape: float
+    outlier_mu: float
+    library_mu: float
+    library_sigma: float
+    dropout_k: float
+    dropout_q: float
 
     @classmethod
     def names(cls) -> tuple[str, ...]:
@@ -66,10 +71,10 @@ class SimParams:
 
 @dataclass
 class SergioSimulator:
-    """Fixed-topology `sergio_rs` simulator with a continuous technical noise layer.
+    """Fixed-topology `sergio_rs` simulator using Rust's custom technical noise.
 
-    `decay` and `mr_high` are held fixed here because scaling them globally is
-    largely degenerate with `k_scale` and `lib_log_mean`.
+    `decay` and `mr_high` are held fixed because global expression scaling is
+    absorbed by `library_mu` inside `sergio_rs.add_technical_noise_custom`.
 
     Attributes
     ----------
@@ -84,9 +89,9 @@ class SergioSimulator:
     mr_high : float, default=3.0
         Fixed upper bound for `MrProfile.from_random` (`low_range=(0, mr_high/2)`,
         `high_range=(mr_high/2, mr_high)`).
-    safety_iter : int, default=150
+    safety_iter : int, default=80
         Burn-in iterations in `sergio_rs.Sim`.
-    scale_iter : int, default=10
+    scale_iter : int, default=6
         Iteration scaling factor in `sergio_rs.Sim`.
     dt : float, default=0.01
         Euler-Maruyama integration step size.
@@ -97,8 +102,8 @@ class SergioSimulator:
     method: str = "unknown"
     decay: float = 0.8
     mr_high: float = 3.0
-    safety_iter: int = 150
-    scale_iter: int = 10
+    safety_iter: int = 80
+    scale_iter: int = 6
     dt: float = 0.01
 
     @classmethod
@@ -109,35 +114,11 @@ class SergioSimulator:
         valid_genes: Sequence[str] | None = None,
         decay: float = 0.8,
         mr_high: float = 3.0,
-        safety_iter: int = 150,
-        scale_iter: int = 10,
+        safety_iter: int = 80,
+        scale_iter: int = 6,
         dt: float = 0.01,
     ) -> Self:
-        """Build a simulator by freezing the topology of an acyclic `GRN`.
-
-        Parameters
-        ----------
-        grn : GRN
-            Directed acyclic `GRN` instance.
-        valid_genes : Sequence[str] | None, optional
-            If provided (e.g., `adata.var_names`), drop edges touching genes
-            outside this set.
-        decay : float, default=0.8
-            Fixed gene mRNA decay rate.
-        mr_high : float, default=3.0
-            Fixed upper bound for master-regulator basal rates.
-        safety_iter : int, default=150
-            Burn-in iterations for `sergio_rs.Sim`.
-        scale_iter : int, default=10
-            Iteration scaling factor for `sergio_rs.Sim`.
-        dt : float, default=0.01
-            Euler-Maruyama integration step size.
-
-        Returns
-        -------
-        SergioSimulator
-            Ready-to-run simulator with canonical column ordering.
-        """
+        """Build a simulator by freezing the topology of an acyclic `GRN`."""
         if not nx.is_directed_acyclic_graph(grn.graph):
             raise ValueError("GRN contains cycles. Call grn.prune_cycles() first.")
 
@@ -182,20 +163,7 @@ class SergioSimulator:
         *,
         layer: str | None = "counts",
     ) -> np.ndarray:
-        """Slice `adata` to `self.genes` in canonical order and return dense `float32` counts.
-
-        Parameters
-        ----------
-        adata : ad.AnnData
-            Reference dataset containing all genes in `self.genes`.
-        layer : str | None, default="counts"
-            Layer holding raw UMI counts. Pass `None` to read `adata.X`.
-
-        Returns
-        -------
-        np.ndarray
-            Dense matrix of shape `(adata.n_obs, len(self.genes))`.
-        """
+        """Slice `adata` to `self.genes` in canonical order and return dense `float32` counts."""
         sub = adata[:, self.genes]
         mat = sub.layers[layer] if layer is not None else sub.X
         if sp.issparse(mat):
@@ -209,22 +177,7 @@ class SergioSimulator:
         n_cells: int = 500,
         seed: int = 0,
     ) -> np.ndarray:
-        """Simulate raw UMI counts of shape `(n_cells, len(self.genes))`.
-
-        Parameters
-        ----------
-        params : SimParams | Sequence[float] | np.ndarray
-            Parameter instance or 1D vector ordered as `SimParams.names()`.
-        n_cells : int, default=500
-            Number of cells to simulate.
-        seed : int, default=0
-            Random seed for `sergio_rs` and the technical noise layer.
-
-        Returns
-        -------
-        np.ndarray
-            Integer-valued UMI count matrix (`float32`) aligned to `self.genes`.
-        """
+        """Simulate raw UMI counts of shape `(n_cells, len(self.genes))`."""
         p = params if isinstance(params, SimParams) else SimParams.from_vector(params)
 
         # 1. Build the sergio_rs graph with rescaled interaction weights.
@@ -260,22 +213,26 @@ class SergioSimulator:
         sim_genes: list[str] = df_pl["Genes"].to_list()
         expr_g_x_c: np.ndarray = df_pl.drop("Genes").to_numpy()
 
-        # Align columns to `self.genes` and guard against rare SDE numerical blowups.
+        # Align rows to `self.genes` in (n_genes, n_cells) C-contiguous float64 for Rust.
         idx_map = {g: i for i, g in enumerate(sim_genes)}
-        aligned = np.asarray(
+        aligned = np.ascontiguousarray(
             [expr_g_x_c[idx_map[g]] for g in self.genes], dtype=np.float64
-        ).T
-        aligned = np.clip(np.nan_to_num(aligned, nan=0.0, posinf=1e4, neginf=0.0), 0.0, 1e4)
+        )
+        aligned = np.clip(
+            np.nan_to_num(aligned, nan=0.0, posinf=1e4, neginf=0.0), 0.0, 1e4
+        )
 
-        # 3. Continuous technical noise: capture scaling -> logistic dropout -> Poisson UMI.
-        rng = np.random.default_rng(seed)
-        lib_mult = rng.lognormal(mean=p.lib_log_mean, sigma=p.lib_log_std, size=(n_cells, 1))
-        rate = np.clip(aligned * lib_mult, 0.0, 1e5)
-
-        logits = np.clip(p.drop_shape * (np.log1p(rate) - p.drop_midpoint), -30.0, 30.0)
-        p_keep = 1.0 / (1.0 + np.exp(-logits))
-        keep_mask = rng.random(rate.shape) < p_keep
-        return rng.poisson(rate * keep_mask).astype(np.float32)
+        # 3. Apply SERGIO's native Rust technical noise (outliers, library size, dropout, UMI).
+        counts_g_x_c = sergio_rs.add_technical_noise_custom(
+            aligned,
+            p.outlier_mu,
+            p.library_mu,
+            p.library_sigma,
+            p.dropout_k,
+            p.dropout_q,
+            seed,
+        )
+        return np.asarray(counts_g_x_c, dtype=np.float32).T
 
     def simulate_anndata(
         self,
@@ -286,11 +243,7 @@ class SergioSimulator:
         log1p: bool = True,
         label: str | None = None,
     ) -> ad.AnnData:
-        """Simulate counts and wrap them in an `AnnData` for plotting or Scanpy.
-
-        Raw UMI counts stay in `layers["counts"]`; if `log1p=True`, `adata.X`
-        holds `log1p(counts)` without small-panel `normalize_total` distortion.
-        """
+        """Simulate counts and wrap them in an `AnnData` for plotting or Scanpy."""
         counts = self.simulate_counts(params, n_cells=n_cells, seed=seed)
         sim_ad = ad.AnnData(
             X=counts.copy(),

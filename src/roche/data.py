@@ -1,3 +1,5 @@
+# src/roche/data.py
+
 import re
 
 from pathlib import Path
@@ -7,6 +9,7 @@ import anndata as ad
 import scanpy as sc
 import pandas as pd
 import pertpy as pt
+
 # import h5py
 # import hdf5plugin
 from joblib import Memory
@@ -48,7 +51,6 @@ def load_or_download_norman2019(
         return ad.read_h5ad(dataset_path)
     else:
         print(f"Dataset has to be downloaded, will be saved to {dataset_path!r}")
-        RAW_DATA_PATH.mkdir(parents=True)
         sc.settings.datasetdir = RAW_DATA_PATH
         return pt.data.norman_2019_raw() if raw else pt.data.norman_2019()
 
@@ -58,9 +60,9 @@ def prep_norman2019(
     pert_col: str = "pert",
     n_hvg: int = 2000,
     min_cells_per_gene: int = 100,
-    target_sum: float | None = 1E4,
+    target_sum: float | None = 1e4,
     log1p: bool = True,
-    keep_counts: bool = False,
+    keep_counts: bool = True,
 ) -> tuple[ad.AnnData, list[str]]:
     """Load, normalize, and subset the raw Norman 2019 dataset to a fixed gene panel.
 
@@ -70,7 +72,6 @@ def prep_norman2019(
     perturbation targets and the top `n_hvg` highly variable genes.
 
     Args:
-        path: Path to the raw Norman 2019 `.h5ad` file.
         pert_col: Column name to create in `adata.obs` for parsed labels.
         n_hvg: Number of highly variable genes to retain alongside perturbed
             regulators.
@@ -83,7 +84,6 @@ def prep_norman2019(
         gene-subsetted `AnnData` object and `singles` is the sorted list of
         single-gene perturbation names present in `adata.var_names`.
     """
-
     adata = load_or_download_norman2019(raw=True)
 
     # Swap ENSG index for gene symbols while keeping ENSG as a column.
@@ -119,12 +119,14 @@ def prep_norman2019(
     # Filter ultra-sparse genes, then library-size and log1p normalize.
     sc.pp.filter_genes(adata, min_cells=min_cells_per_gene)
     if keep_counts:
-        adata.layers["counts"] = adata.X.copy() # raw UMI counts for SBI / simulator checks
+        adata.layers["counts"] = (
+            adata.X.copy()
+        )  # raw UMI counts for SBI / simulator checks
     # Note: we are working with one cell type, this library-size normalization
     # is probably a good idea, as raw UMI counts vary substantially from cell to
     # cell due to capture efficiency and sequencing depth.
     if target_sum is not None:
-        sc.pp.normalize_total(adata, target_sum=target_sum) # pyrefly: ignore
+        sc.pp.normalize_total(adata, target_sum=target_sum)  # pyrefly: ignore
     if log1p:
         sc.pp.log1p(adata)
 
@@ -148,6 +150,8 @@ def prep_norman2019(
 def load_human_TF_list() -> list[str]:
     filepath = RAW_DATA_PATH.joinpath("allTFs_hg38.txt")
     if not check_path_exists(filepath, and_is_readable=True):
-        raise FileNotFoundError(f"Could not find {filepath!r}, download it from the GitHub repository.")
+        raise FileNotFoundError(
+            f"Could not find {filepath!r}, download it from the GitHub repository."
+        )
     with open(filepath) as f:
         return [line.rstrip() for line in f.readlines()]

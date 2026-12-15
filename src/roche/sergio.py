@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(format="[%(filename)s:%(lineno)s - %(funcName)20s() ] %(message)s")
 logger.addHandler(logging.NullHandler())
 
+
 def simulate_adata(
     grn: GRN,
     *,
@@ -158,7 +159,7 @@ def simulate_adata(
 
     if target_sum is not None:
         logger.debug("Normalizing simulated counts to target_sum=%g.", target_sum)
-        sc.pp.normalize_total(sim_adata, target_sum=target_sum) # pyrefly: ignore
+        sc.pp.normalize_total(sim_adata, target_sum=target_sum)  # pyrefly: ignore
     if log1p:
         logger.debug("Applying log1p transform to simulated expression.")
         sc.pp.log1p(sim_adata)
