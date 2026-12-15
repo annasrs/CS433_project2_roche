@@ -221,6 +221,10 @@ class SergioSimulator:
         aligned = np.clip(
             np.nan_to_num(aligned, nan=0.0, posinf=1e4, neginf=0.0), 0.0, 1e4
         )
+        # sergio_rs's count sampling returns -1 instead of 0 for expression below ~1e-16
+        # (strongly repressed genes reach 1e-20). A rate of 1e-12 gives 0 counts with
+        # probability 1 - 1e-12, so zeroing below it changes no distribution.
+        aligned = np.ascontiguousarray(np.where(aligned < 1e-12, 0.0, aligned))
 
         # 3. Apply SERGIO's native Rust technical noise (outliers, library size, dropout, UMI).
         counts_g_x_c = sergio_rs.add_technical_noise_custom(
