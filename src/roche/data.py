@@ -9,9 +9,6 @@ import anndata as ad
 import scanpy as sc
 import pandas as pd
 import pertpy as pt
-
-# import h5py
-# import hdf5plugin
 from joblib import Memory
 
 

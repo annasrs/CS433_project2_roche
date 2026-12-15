@@ -26,7 +26,7 @@ dependencies = [
     "requests>=2.34.2",
     "rich>=15.0.0",
     "scanpy>=1.13.0",
-    "scikit-learn>=1.9.1",
+    "scikit-learn>=1.10",
     "seaborn>=0.13.2",
     "sergio-rs>=0.2.3",
 ]
