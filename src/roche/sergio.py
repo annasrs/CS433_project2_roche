@@ -16,7 +16,6 @@ import sergio_rs
 from .grn import GRN
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(format="[%(filename)s:%(lineno)s - %(funcName)20s() ] %(message)s")
 logger.addHandler(logging.NullHandler())
 
 # Name prefix of hidden driver genes (see `simulate_adata(hidden_drivers=True)`).
@@ -447,7 +446,7 @@ class Dim:
     integer: bool = False
 
 
-# Proposed BO search space. 
+# Proposed BO search space.
 SEARCH_SPACE: dict[str, Dim] = {
     "scale": Dim(1.0, 1000.0),
     "k_scale": Dim(0.25, 4.0),

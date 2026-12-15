@@ -1,7 +1,8 @@
+# src/roche/grn.py
+
 import logging
 import pickle
 from collections.abc import Iterable, Iterator
-from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Self, TypeVar
@@ -16,7 +17,6 @@ from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(format="[%(filename)s:%(lineno)s - %(funcName)20s() ] %(message)s")
 logger.addHandler(logging.NullHandler())
 
 T = TypeVar("T")
@@ -84,6 +84,7 @@ def _iter_progress(
                 progress.advance(task_id)
     except ImportError:
         yield from items
+
 
 @dataclass
 class GRN:
@@ -232,7 +233,6 @@ class GRN:
             raise TypeError(f"Expected {cls.__name__}, got {type(obj).__name__}.")
         return obj
 
-
     @classmethod
     def from_perturbed_de(
         cls,
@@ -318,9 +318,16 @@ class GRN:
         ]
         if not valid_regs:
             raise ValueError(f"No valid regulators with at least {min_cells} cells.")
-        logger.debug(f"Filterd-out regulators with too few perturbed cells, {len(regulators)} left")
 
-        # Run differential expression against controls
+        logger.debug(
+            "Filtered out regulators with too few perturbed cells, %d/%d left.",
+            len(valid_regs),
+            len(regulators),
+        )
+
+        # Work on a copy of only the tested groups + controls so caller's adata (or view) is untouched.
+        keep_groups = set(valid_regs) | {control_label}
+        de_adata = adata[adata.obs[pert_colname].isin(keep_groups)].copy()
         logger.info(
             "Running t-test DE for %d/%d regulators against '%s' (%d control cells).",
             len(valid_regs),
@@ -328,8 +335,10 @@ class GRN:
             control_label,
             int(counts.get(control_label, 0)),
         )
+
+        # Run differential expression against controls
         sc.tl.rank_genes_groups(
-            adata,
+            de_adata,
             groupby=pert_colname,
             groups=valid_regs,
             reference=control_label,
@@ -344,7 +353,7 @@ class GRN:
             total=len(valid_regs),
             enabled=show_progress,
         ):
-            df: pd.DataFrame = sc.get.rank_genes_groups_df(adata, group=reg)
+            df: pd.DataFrame = sc.get.rank_genes_groups_df(de_adata, group=reg)
             hits: pd.DataFrame = (
                 df[
                     (df["names"] != reg)
@@ -421,7 +430,7 @@ class GRN:
             `adata.var_names` are treated as candidate regulators.
         alpha : float, default=10.0
             L2 regularization strength passed to `sklearn.linear_model.Ridge`.
-        max_edges : int, default=250
+        max_edges : int, default=1000
             Target number of edges in the resulting DAG.
         default_n : float, default=2.0
             Hill coefficient `n` stored on each edge.
@@ -452,7 +461,9 @@ class GRN:
             else list(dict.fromkeys(r for r in regulators if r in panel))
         )
         if not valid_regs:
-            raise ValueError("None of the provided regulators exist in adata.var_names.")
+            raise ValueError(
+                "None of the provided regulators exist in adata.var_names."
+            )
 
         logger.info(
             "Starting Ridge GRN inference: %d cells, %d target genes, %d regulators (alpha=%.2f).",
@@ -464,12 +475,16 @@ class GRN:
 
         # Densify and standardize expression: Converts adata.X to a DataFrame and applies StandardScaler across cells (axis=0). Standardizing puts high-expression housekeeping genes and low-expression transcription factors on the exact same unit-variance scale, which is essential because _build_dag ranks edges globally by abs(coef). (If a gene happens to have zero variance across cells, scikit-learn sets its scaled column to 0.0, safely yielding a 0.0 coeff rather than NaN.)
         if sp.sparse.issparse(adata.X):
-            logger.debug("Densifying sparse adata.X (%s) for StandardScaler.", adata.X.shape)
+            logger.debug(
+                "Densifying sparse adata.X (%s) for StandardScaler.", adata.X.shape
+            )
             raw_x: np.ndarray = adata.X.toarray()
         else:
             raw_x = np.asarray(adata.X, dtype=np.float64)
         scaled_x: np.ndarray = StandardScaler().fit_transform(raw_x)
-        scaled: pd.DataFrame = pd.DataFrame(scaled_x, index=adata.obs_names, columns=panel)
+        scaled: pd.DataFrame = pd.DataFrame(
+            scaled_x, index=adata.obs_names, columns=panel
+        )
 
         # Fit per-target Ridge regressions: Iterates over every target in panel, excludes target itself from preds to prevent self-loops, fits Ridge(alpha=alpha), and records (reg, target, coef, {}) for every predictor. Note that the metadata dictionary is empty here because Ridge coefficients themselves serve as the edge weights, unlike from_perturbed_de which stores separate test scores and p-values.
         candidates: list[tuple[str, str, float, dict[str, Any]]] = []
@@ -515,18 +530,19 @@ class GRN:
         control_label: str = "control",
         min_cells: int = 20,
         sign_from_corr: bool = True,
-        n_steps: int = 1000,
+        n_steps: int = 400,
         device: str | None = None,
-        max_edges: int = 250,
+        max_edges: int = 1000,
         k_range: tuple[float, float] = (0.5, 3.0),
         default_n: float = 2.0,
         ensg_col: str = "ENSG",
+        layer: str | None = "counts",
         seed: int = 0,
         show_progress: bool = False,
     ) -> Self:
         """Infer a signed DAG using a denoising diffusion model (RegDiffusion).
 
-        Trains `RegDiffusionTrainer` on `adata.X` to learn a non-negative gene
+        Trains `RegDiffusionTrainer` on `adata` to learn a non-negative gene
         adjacency matrix. Edge signs (+1 activation, -1 repression) are assigned
         from single-gene perturbation shifts when `pert_col` is provided, and
         optionally fall back to pairwise Pearson correlation signs otherwise.
@@ -552,12 +568,12 @@ class GRN:
             If True, use the sign of pairwise Pearson correlation across cells
             for any regulator without perturbation shift data. If False, those
             edges default to positive (+1.0).
-        n_steps : int, default=1000
+        n_steps : int, default=400
             Number of training iterations passed to `RegDiffusionTrainer`.
         device : str | None, optional
             PyTorch device (`"cuda"`, `"mps"`, or `"cpu"`). If None, uses
             `"cuda"` when available and `"cpu"` otherwise.
-        max_edges : int, default=250
+        max_edges : int, default=1000
             Target number of edges in the resulting DAG.
         k_range : tuple[float, float], default=(0.5, 3.0)
             Min and max magnitude used when linearly rescaling raw diffusion
@@ -602,7 +618,9 @@ class GRN:
             else list(dict.fromkeys(r for r in regulators if r in panel))
         )
         if not valid_regs:
-            raise ValueError("None of the provided regulators exist in adata.var_names.")
+            raise ValueError(
+                "None of the provided regulators exist in adata.var_names."
+            )
 
         resolved_device: str = (
             device
@@ -611,20 +629,31 @@ class GRN:
         )
         torch.manual_seed(seed)
 
-        logger.info(
-            "Training RegDiffusion on %d cells x %d genes (device=%s, n_steps=%d, seed=%d).",
-            adata.n_obs,
-            len(panel),
-            resolved_device,
-            n_steps,
-            seed,
-        )
+        # RegDiffusion expects log1p(raw counts); fall back to adata.X if layer is absent.
+        if layer is not None and layer in adata.layers:
+            mat = adata.layers[layer]
+            x_dense = mat.toarray() if sp.sparse.issparse(mat) else np.asarray(mat)
+            x_rd = np.log1p(x_dense.astype(np.float32))
+        else:
+            x_dense = (
+                adata.X.toarray()
+                if sp.sparse.issparse(adata.X)
+                else np.asarray(adata.X)
+            )
+            x_rd = x_dense.astype(np.float32)
 
-        trainer = rd.RegDiffusionTrainer(
-            adata.X,
-            n_steps=n_steps,
-            device=resolved_device,
-        )
+        # Guard against all-zero genes (e.g. after subsetting to controls).
+        nonzero_mask = x_rd.sum(axis=0) > 0
+        if not bool(nonzero_mask.all()):
+            logger.warning(
+                "Dropping %d all-zero genes before RegDiffusion.",
+                int((~nonzero_mask).sum()),
+            )
+            x_rd = x_rd[:, nonzero_mask]
+            panel = [g for g, keep in zip(panel, nonzero_mask, strict=True) if keep]
+            valid_regs = [r for r in valid_regs if r in panel]
+
+        trainer = rd.RegDiffusionTrainer(x_rd, n_steps=n_steps, device=resolved_device)
         trainer.train()
 
         adj: np.ndarray = np.asarray(trainer.get_adj(), dtype=float)
@@ -645,14 +674,11 @@ class GRN:
                 raise ValueError(
                     f"Control label '{control_label}' not found in '{pert_col}'."
                 )
-            expr_df: pd.DataFrame = adata.to_df()
-            ctrl_mean: np.ndarray = expr_df.iloc[ctrl_mask].mean(axis=0).to_numpy()
+            ctrl_mean = x_rd[ctrl_mask].mean(axis=0)
             for reg in valid_regs:
                 reg_mask: np.ndarray = (perts == reg).to_numpy()
                 if int(reg_mask.sum()) >= min_cells:
-                    shifts[reg] = (
-                        expr_df.iloc[reg_mask].mean(axis=0).to_numpy() - ctrl_mean
-                    )
+                    shifts[reg] = x_rd[reg_mask].mean(axis=0) - ctrl_mean
             logger.info(
                 "Computed CRISPR shift signs for %d/%d regulators.",
                 len(shifts),
@@ -666,12 +692,7 @@ class GRN:
                 "Computing Pearson correlation fallback signs for %d regulators.",
                 len(valid_regs) - len(shifts),
             )
-            dense_x: np.ndarray = (
-                adata.X.toarray()
-                if sp.sparse.issparse(adata.X)
-                else np.asarray(adata.X, dtype=float)
-            )
-            corr = np.nan_to_num(np.corrcoef(dense_x, rowvar=False), nan=0.0)
+            corr = np.nan_to_num(np.corrcoef(x_rd, rowvar=False), nan=0.0)
 
         gene_to_idx: dict[str, int] = {g: i for i, g in enumerate(panel)}
         raw_edges: list[tuple[str, str, float, float]] = []

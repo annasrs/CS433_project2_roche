@@ -27,7 +27,7 @@ dependencies = [
     "requests>=2.34.2",
     "rich>=15.0.0",
     "scanpy>=1.13.0",
-    "scikit-learn>=1.9.1",
+    "scikit-learn>=1.10",
     "seaborn>=0.13.2",
     "sergio-rs>=0.2.3",
 ]
@@ -47,10 +47,12 @@ dev = [
 cpu = [
     "torch>=2.11.0",
     "regdiffusion>=0.2.5",
+    "sbi>=0.28.0",
 ]
 cu130 = [
     "torch>=2.11.0",
     "regdiffusion>=0.2.5",
+    "sbi>=0.28.0",
 ]
 
 [tool.uv]
