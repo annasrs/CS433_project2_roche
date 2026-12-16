@@ -47,8 +47,9 @@ def infer_grn(name: str, fit: "data.ad.AnnData", regulators: set[str], steps: in
         return GRN.from_perturbed_de(fit, regulators=sorted(regulators))
     if name == "ridge":
         return GRN.from_ridge(fit, regulators=sorted(regulators))
+    # layer=None: train on the normalized log data in `X`, as for the reported BO results.
     return GRN.from_regdiffusion(fit, regulators=sorted(regulators), pert_col="pert",
-                                 n_steps=steps, max_edges=2000)
+                                 n_steps=steps, max_edges=2000, layer=None)
 
 
 def shuffled(grn: GRN, panel: list[str], seed: int) -> GRN:

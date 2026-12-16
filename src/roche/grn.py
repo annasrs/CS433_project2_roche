@@ -630,7 +630,8 @@ class GRN:
         torch.manual_seed(seed)
 
         # RegDiffusion expects log1p(raw counts); fall back to adata.X if layer is absent.
-        if layer is not None and layer in adata.layers:
+        from_layer = layer is not None and layer in adata.layers
+        if from_layer:
             mat = adata.layers[layer]
             x_dense = mat.toarray() if sp.sparse.issparse(mat) else np.asarray(mat)
             x_rd = np.log1p(x_dense.astype(np.float32))
@@ -652,8 +653,14 @@ class GRN:
             x_rd = x_rd[:, nonzero_mask]
             panel = [g for g, keep in zip(panel, nonzero_mask, strict=True) if keep]
             valid_regs = [r for r in valid_regs if r in panel]
+        # With `X` and no gene dropped, train and sign on `adata.X` exactly as the reported
+        # BO runs did: RegDiffusion preprocesses sparse and dense input along different code
+        # paths, and the edge weights differ in the last digits between the two.
+        use_x = not from_layer and bool(nonzero_mask.all())
 
-        trainer = rd.RegDiffusionTrainer(x_rd, n_steps=n_steps, device=resolved_device)
+        trainer = rd.RegDiffusionTrainer(
+            adata.X if use_x else x_rd, n_steps=n_steps, device=resolved_device
+        )
         trainer.train()
 
         adj: np.ndarray = np.asarray(trainer.get_adj(), dtype=float)
@@ -674,11 +681,19 @@ class GRN:
                 raise ValueError(
                     f"Control label '{control_label}' not found in '{pert_col}'."
                 )
-            ctrl_mean = x_rd[ctrl_mask].mean(axis=0)
+            if use_x:
+                expr_df: pd.DataFrame = adata.to_df()
+                ctrl_mean = expr_df.iloc[ctrl_mask].mean(axis=0).to_numpy()
+            else:
+                ctrl_mean = x_rd[ctrl_mask].mean(axis=0)
             for reg in valid_regs:
                 reg_mask: np.ndarray = (perts == reg).to_numpy()
                 if int(reg_mask.sum()) >= min_cells:
-                    shifts[reg] = x_rd[reg_mask].mean(axis=0) - ctrl_mean
+                    shifts[reg] = (
+                        expr_df.iloc[reg_mask].mean(axis=0).to_numpy()
+                        if use_x
+                        else x_rd[reg_mask].mean(axis=0)
+                    ) - ctrl_mean
             logger.info(
                 "Computed CRISPR shift signs for %d/%d regulators.",
                 len(shifts),
@@ -692,7 +707,11 @@ class GRN:
                 "Computing Pearson correlation fallback signs for %d regulators.",
                 len(valid_regs) - len(shifts),
             )
-            corr = np.nan_to_num(np.corrcoef(x_rd, rowvar=False), nan=0.0)
+            if use_x:  # as in the reported runs: sparse X keeps its dtype, dense X is float64
+                x_corr = x_dense if sp.sparse.issparse(adata.X) else np.asarray(adata.X, dtype=float)
+            else:
+                x_corr = x_rd
+            corr = np.nan_to_num(np.corrcoef(x_corr, rowvar=False), nan=0.0)
 
         gene_to_idx: dict[str, int] = {g: i for i, g in enumerate(panel)}
         raw_edges: list[tuple[str, str, float, float]] = []

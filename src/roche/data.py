@@ -48,13 +48,7 @@ def load_or_download_norman2019(
     if check_path_exists(dataset_path):
         return ad.read_h5ad(dataset_path)
     else:
-<<<<<<< HEAD
         print(f"Dataset has to be downloaded, will be saved to {dataset_path!r}")
-||||||| 8ce1d68
-        RAW_DATA_PATH.mkdir(parents=True)
-=======
-        RAW_DATA_PATH.mkdir(parents=True, exist_ok=True)
->>>>>>> main
         sc.settings.datasetdir = RAW_DATA_PATH
         return pt.data.norman_2019_raw() if raw else pt.data.norman_2019()
 
@@ -123,16 +117,9 @@ def prep_norman2019(
 
     # Filter ultra-sparse genes, then library-size and log1p normalize.
     sc.pp.filter_genes(adata, min_cells=min_cells_per_gene)
-<<<<<<< HEAD
+    # Keep raw UMI counts: realism metrics, library-size fitting and SBI need them.
     if keep_counts:
-        adata.layers["counts"] = (
-            adata.X.copy()
-        )  # raw UMI counts for SBI / simulator checks
-||||||| 8ce1d68
-=======
-    # Keep raw UMI counts: realism metrics and library-size fitting need them.
-    adata.layers["counts"] = adata.X.copy()
->>>>>>> main
+        adata.layers["counts"] = adata.X.copy()
     # Note: we are working with one cell type, this library-size normalization
     # is probably a good idea, as raw UMI counts vary substantially from cell to
     # cell due to capture efficiency and sequencing depth.
@@ -152,7 +139,9 @@ def prep_norman2019(
     # Subset once here so every downstream GRN method sees the same gene panel.
     sc.pp.highly_variable_genes(adata, n_top_genes=n_hvg)
     hvgs: list[str] = [str(g) for g in adata.var_names[adata.var["highly_variable"]]]
-    panel: list[str] = sorted(set(singles) | set(hvgs))
+    # Order matters: SERGIO's random draws follow gene order, so keep singles then HVGs
+    # (the order behind the reported BO results).
+    panel: list[str] = list(dict.fromkeys(singles + hvgs))
     adata = adata[:, panel].copy()
 
     return adata, singles
