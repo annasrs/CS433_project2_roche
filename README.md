@@ -76,8 +76,12 @@ results/              outputs of the reported runs (see Results)
 Each run is one setting × one split and writes a folder `<out>/<timestamp>_<setting>_split<k><tag>/`.
 Settings: `--grn {perturbed_de,ridge,regdiffusion,none}` (`none` = no edges), plus `--shuffle` for
 the null control. Use one `--tag` per experiment so results do not mix; the tags below are the ones
-in the report. All seeds are fixed (splits, simulations, optimizers, evaluation), so reruns give the
-same numbers.
+in the report. All seeds are fixed (splits, simulations, optimizers, evaluation). Reruns give
+exactly the same numbers with the environment of `uv.lock`, the CPU-only install
+(`uv sync --extra cpu`) and 4 CPUs per run, as in `jobs/*.sbatch`; this is how we checked it. A
+different number of CPUs or other hardware can change the last decimal places. With the GPU install,
+RegDiffusion trains on the GPU when one is available and can give a slightly different network, so
+the RegDiffusion results can differ more.
 
 The `jobs/*.sbatch` scripts run all 35 setting × split combinations on the EPFL cluster (account
 `cs-433`, outputs in `/scratch/$USER/`); arguments after the script name are passed on to the
@@ -137,15 +141,18 @@ sbatch jobs/run_npe.sbatch --include-dropout --tag _dropout  # also infer techni
 ### 4. Tables and figures
 
 ```bash
-# LaTeX tables: start vs tuned (with Splatter as a baseline row), and BO vs NPE
-uv run python src/scripts/make_table.py --runs runs/bo --tag _fixed --out figures \
+# Tables: start vs tuned (with Splatter as a baseline row), and BO vs NPE
+uv run python src/scripts/make_table.py --runs runs/bo --tag _fixed --out figures/fixed \
     --npe-runs runs/npe --npe-tag ""
+# Table: start vs tuned with the Wasserstein distance as the BO objective
+uv run python src/scripts/make_table.py --runs runs/bo --tag _wass --out figures/wass
 # NPE diagnostics: prior and posterior coverage, training curves
 uv run python src/scripts/npe_figures.py --runs runs/npe --split 0 --out figures/npe
 ```
 
-`make_table.py` writes `table1_tuning.tex` and, with `--npe-runs`, `table_npe<npe-tag>.tex`.
-Point `--runs` / `--npe-runs` at `results/bo` / `results/npe` to rebuild them from the stored
+`make_table.py` writes `table1_tuning.tex` and, with `--npe-runs`, `table_npe<npe-tag>.tex`, each
+also as a Typst `.typ` file. Both runs of the script name their table `table1_tuning`, so give them
+different `--out` folders. Point `--runs` / `--npe-runs` at `results/bo` / `results/npe` to rebuild them from the stored
 results.
 
 ### Exploratory SBI pipeline
