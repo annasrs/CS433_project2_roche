@@ -1,0 +1,28 @@
+{
+  "grn": "ridge",
+  "shuffle": false,
+  "split": 4,
+  "n_sims": 800,
+  "sim_cells": 500,
+  "n_obs_subsamples": 20,
+  "sbi_seeds": [
+    0,
+    1,
+    2
+  ],
+  "eval_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "n_posterior_samples": 2000,
+  "n_ppc": 100,
+  "include_dropout": false,
+  "n_hvg": 500,
+  "regdiffusion_steps": 250,
+  "n_jobs": 4,
+  "out": "/scratch/flusin/roche_npe",
+  "tag": ""
+}

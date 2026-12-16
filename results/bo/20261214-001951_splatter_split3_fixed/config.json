@@ -1,0 +1,17 @@
+{
+  "grn": "splatter",
+  "shuffle": false,
+  "sampler": "none",
+  "objective": null,
+  "split": 3,
+  "tag": "_fixed",
+  "n_hvg": 500,
+  "eval_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "gene_matching": "rank of mean expression (fit half)"
+}

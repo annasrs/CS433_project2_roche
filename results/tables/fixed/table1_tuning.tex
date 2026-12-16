@@ -1,0 +1,28 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{c2st AUC $\downarrow$} & \multicolumn{2}{c}{Wasserstein ($\times$ floor) $\downarrow$} & \multicolumn{2}{c}{Summary stats ($\times$ floor) $\downarrow$} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Setting & Start & Tuned & Start & Tuned & Start & Tuned \\
+\midrule
+\textit{Real vs.\ real (reference)} & \multicolumn{2}{c}{\textit{0.50}} & \multicolumn{2}{c}{\textit{1.00}} & \multicolumn{2}{c}{\textit{1.00}} \\
+Splatter (estimated) & \multicolumn{2}{c}{1.000 $\pm$ 0.000} & \multicolumn{2}{c}{14.59 $\pm$ 0.68} & \multicolumn{2}{c}{9.36 $\pm$ 0.44} \\
+\midrule
+No edges & 0.922 $\pm$ 0.003 & \textbf{0.855 $\pm$ 0.004} & 4.84 $\pm$ 0.03 & \textbf{3.97 $\pm$ 0.05} & 6.71 $\pm$ 0.12 & 5.00 $\pm$ 0.27 \\
+\addlinespace
+DE & 0.931 $\pm$ 0.008 & 0.911 $\pm$ 0.006 & 4.91 $\pm$ 0.06 & 4.68 $\pm$ 0.10 & 6.14 $\pm$ 0.17 & 5.28 $\pm$ 0.46 \\
+DE, shuffled & 0.920 $\pm$ 0.014 & 0.896 $\pm$ 0.015 & 4.81 $\pm$ 0.26 & 4.46 $\pm$ 0.16 & 6.27 $\pm$ 0.28 & 5.32 $\pm$ 0.39 \\
+\addlinespace
+Ridge & 0.914 $\pm$ 0.004 & 0.891 $\pm$ 0.006 & 4.78 $\pm$ 0.12 & 4.73 $\pm$ 0.29 & 5.40 $\pm$ 0.15 & \textbf{4.55 $\pm$ 0.29} \\
+Ridge, shuffled & 0.914 $\pm$ 0.012 & 0.895 $\pm$ 0.017 & 4.69 $\pm$ 0.15 & 4.42 $\pm$ 0.25 & 6.03 $\pm$ 0.24 & 5.46 $\pm$ 0.41 \\
+\addlinespace
+RegDiffusion & 0.922 $\pm$ 0.005 & 0.916 $\pm$ 0.004 & 4.85 $\pm$ 0.09 & 4.81 $\pm$ 0.03 & 6.55 $\pm$ 0.16 & 5.73 $\pm$ 0.38 \\
+RegDiffusion, shuffled & 0.923 $\pm$ 0.007 & 0.910 $\pm$ 0.013 & 4.77 $\pm$ 0.10 & 4.60 $\pm$ 0.23 & 6.26 $\pm$ 0.17 & 5.54 $\pm$ 0.36 \\
+\bottomrule
+\end{tabular}
+\caption{Realism of SERGIO on held-out Norman~2019 control cells before (Start: data-informed parameters) and after Bayesian optimization (Tuned). Mean $\pm$ SD over 5 fit/held-out splits; each value is scored on the held-out half with 5 new simulation seeds (Tuned: mean of 3 BO seeds). Lower is more realistic; the reference row is the distance between two halves of real control cells. Splatter: parameters estimated from the fit half by \texttt{splatEstimate} (defaults, no BO; simulated genes assigned to real genes by rank of mean expression), so it has a single value per metric, scored like the SERGIO runs. All three metrics score the same parameters: BO minimized a single objective, c2st gain, on the fit half; Wasserstein and the summary statistics were not optimized and serve as independent checks. Best tuned SERGIO value per column in bold. Tuned better than Start on the same split, c2st AUC: 5/7 settings on all splits (otherwise RegDiffusion 4/5, RegDiffusion, shuffled 4/5); Wasserstein: 5/7 settings on all splits (otherwise Ridge 2/5, RegDiffusion, shuffled 4/5); Summary stats: 7/7 settings on all splits.}
+\label{tab:tuning}
+\end{table*}

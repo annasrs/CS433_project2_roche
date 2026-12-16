@@ -1,0 +1,8 @@
+{
+  "status": {
+    "ok": 800
+  },
+  "errors": [],
+  "nn_dist_obs": 3.520165205001831,
+  "percentile_vs_sim_nn": 0.9712499976158142
+}

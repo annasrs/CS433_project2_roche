@@ -1,0 +1,15 @@
+{
+  "handcrafted": {
+    "ks_gene_log_mean": 0.031652173913043466,
+    "ks_gene_log_var": 0.026782608695652188,
+    "ks_gene_zero_frac": 0.039478260869565206,
+    "ks_cell_log_libsize": 0.015092874234358783,
+    "ks_cell_zero_frac": 0.016089793112650137,
+    "mean_var_trend_mae": 0.006994356655111164,
+    "ks_gene_corr": 0.018767676767676763
+  },
+  "wasserstein": {
+    "wass_gene": 0.006944158455054687,
+    "swd_pca": 0.042114249500573915
+  }
+}

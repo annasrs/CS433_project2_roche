@@ -1,0 +1,46 @@
+A Params object of class SplatParams 
+Parameters can be (estimable) or [not estimable], 'Default' or  'NOT DEFAULT' 
+Secondary parameters are usually set during simulation
+
+Global: 
+(GENES)  (CELLS)   [SEED] 
+    575     5927   914545 
+
+29 additional parameters 
+
+Batches: 
+    [BATCHES]  [BATCH CELLS]     [Location]        [Scale]       [Remove] 
+            1           5927            0.1            0.1          FALSE 
+
+Mean: 
+           (RATE)            (SHAPE) 
+ 1.18227787479578  0.269503753392561 
+
+Library size: 
+       (LOCATION)            (SCALE)             (Norm) 
+ 6.67260253738014  0.379391993372022              FALSE 
+
+Exprs outliers: 
+     (PROBABILITY)          (LOCATION)             (SCALE) 
+0.0124555160142349    7.61122766813489   0.397665055647292 
+
+Groups: 
+     [Groups]  [Group Probs] 
+            1              1 
+
+Diff expr: 
+[Probability]    [Down Prob]     [Location]        [Scale] 
+          0.1            0.5            0.1            0.4 
+
+BCV: 
+   (COMMON DISP)             (DOF) 
+0.17413732327055  19.4644480626973 
+
+Dropout: 
+            [Type]          (MIDPOINT)             (SHAPE) 
+              none  -0.288859658772844   -1.25728034682644 
+
+Paths: 
+        [From]         [Steps]          [Skew]    [Non-linear]  [Sigma Factor] 
+             0             100             0.5             0.1             0.8 
+

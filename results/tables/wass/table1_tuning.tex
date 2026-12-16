@@ -1,0 +1,27 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{c2st AUC $\downarrow$} & \multicolumn{2}{c}{Wasserstein ($\times$ floor) $\downarrow$} & \multicolumn{2}{c}{Summary stats ($\times$ floor) $\downarrow$} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Setting & Start & Tuned & Start & Tuned & Start & Tuned \\
+\midrule
+\textit{Real vs.\ real (reference)} & \multicolumn{2}{c}{\textit{0.50}} & \multicolumn{2}{c}{\textit{1.00}} & \multicolumn{2}{c}{\textit{1.00}} \\
+\midrule
+No edges & 0.922 $\pm$ 0.003 & \textbf{0.854 $\pm$ 0.003} & 4.84 $\pm$ 0.03 & \textbf{3.96 $\pm$ 0.05} & 6.71 $\pm$ 0.12 & 5.00 $\pm$ 0.19 \\
+\addlinespace
+DE & 0.931 $\pm$ 0.008 & 0.914 $\pm$ 0.007 & 4.91 $\pm$ 0.06 & 4.51 $\pm$ 0.02 & 6.14 $\pm$ 0.17 & 4.89 $\pm$ 0.63 \\
+DE, shuffled & 0.920 $\pm$ 0.014 & 0.900 $\pm$ 0.013 & 4.81 $\pm$ 0.26 & 4.34 $\pm$ 0.10 & 6.27 $\pm$ 0.28 & 5.00 $\pm$ 0.40 \\
+\addlinespace
+Ridge & 0.914 $\pm$ 0.004 & 0.893 $\pm$ 0.006 & 4.78 $\pm$ 0.12 & 4.44 $\pm$ 0.08 & 5.40 $\pm$ 0.15 & \textbf{4.45 $\pm$ 0.30} \\
+Ridge, shuffled & 0.914 $\pm$ 0.012 & 0.893 $\pm$ 0.013 & 4.69 $\pm$ 0.15 & 4.25 $\pm$ 0.19 & 6.03 $\pm$ 0.24 & 5.30 $\pm$ 0.57 \\
+\addlinespace
+RegDiffusion & 0.922 $\pm$ 0.005 & 0.918 $\pm$ 0.005 & 4.85 $\pm$ 0.09 & 4.79 $\pm$ 0.05 & 6.55 $\pm$ 0.16 & 6.14 $\pm$ 0.51 \\
+RegDiffusion, shuffled & 0.923 $\pm$ 0.007 & 0.908 $\pm$ 0.011 & 4.77 $\pm$ 0.10 & 4.43 $\pm$ 0.17 & 6.26 $\pm$ 0.17 & 5.14 $\pm$ 0.33 \\
+\bottomrule
+\end{tabular}
+\caption{Realism of SERGIO on held-out Norman~2019 control cells before (Start: data-informed parameters) and after Bayesian optimization (Tuned). Mean $\pm$ SD over 5 fit/held-out splits; each value is scored on the held-out half with 5 new simulation seeds (Tuned: mean of 3 BO seeds). Lower is more realistic; the reference row is the distance between two halves of real control cells. All three metrics score the same parameters: BO minimized a single objective, the Wasserstein distance, on the fit half; c2st AUC and the summary statistics were not optimized and serve as independent checks. Best tuned SERGIO value per column in bold. Tuned better than Start on the same split, c2st AUC: 6/7 settings on all splits (otherwise RegDiffusion 4/5); Wasserstein: 6/7 settings on all splits (otherwise RegDiffusion 4/5); Summary stats: 5/7 settings on all splits (otherwise Ridge, shuffled 4/5, RegDiffusion 4/5).}
+\label{tab:tuning_wasserstein}
+\end{table*}

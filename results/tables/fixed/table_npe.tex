@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{c2st AUC $\downarrow$} & \multicolumn{2}{c}{Wasserstein ($\times$ floor) $\downarrow$} & \multicolumn{2}{c}{Summary stats ($\times$ floor) $\downarrow$} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+Setting & BO & NPE & BO & NPE & BO & NPE \\
+\midrule
+No edges & \textbf{0.855 $\pm$ 0.004} & 0.910 $\pm$ 0.013 & \textbf{3.97 $\pm$ 0.05} & 4.49 $\pm$ 0.16 & \textbf{5.00 $\pm$ 0.27} & 6.68 $\pm$ 0.60 \\
+\addlinespace
+DE & \textbf{0.911 $\pm$ 0.006} & 0.947 $\pm$ 0.018 & \textbf{4.68 $\pm$ 0.10} & 5.03 $\pm$ 0.26 & \textbf{5.28 $\pm$ 0.46} & 7.45 $\pm$ 0.76 \\
+DE, shuffled & \textbf{0.896 $\pm$ 0.015} & 0.956 $\pm$ 0.010 & \textbf{4.46 $\pm$ 0.16} & 5.11 $\pm$ 0.21 & \textbf{5.32 $\pm$ 0.39} & 6.97 $\pm$ 0.99 \\
+\addlinespace
+Ridge & \textbf{0.891 $\pm$ 0.006} & 0.903 $\pm$ 0.005 & \textbf{4.73 $\pm$ 0.29} & 5.38 $\pm$ 0.51 & \textbf{4.55 $\pm$ 0.29} & 5.45 $\pm$ 0.50 \\
+Ridge, shuffled & \textbf{0.895 $\pm$ 0.017} & 0.913 $\pm$ 0.011 & \textbf{4.42 $\pm$ 0.25} & 4.47 $\pm$ 0.22 & \textbf{5.46 $\pm$ 0.41} & 5.70 $\pm$ 0.46 \\
+\addlinespace
+RegDiffusion & \textbf{0.916 $\pm$ 0.004} & 0.946 $\pm$ 0.003 & \textbf{4.81 $\pm$ 0.03} & 5.13 $\pm$ 0.38 & \textbf{5.73 $\pm$ 0.38} & 7.94 $\pm$ 0.87 \\
+RegDiffusion, shuffled & \textbf{0.910 $\pm$ 0.013} & 0.952 $\pm$ 0.021 & \textbf{4.60 $\pm$ 0.23} & 5.52 $\pm$ 1.27 & \textbf{5.54 $\pm$ 0.36} & 7.57 $\pm$ 1.66 \\
+\bottomrule
+\end{tabular}
+\caption{Held-out realism of the parameters chosen by Bayesian optimization (BO, c2st objective) and by neural posterior estimation (NPE), on the same splits, held-out cells and simulation seeds. Mean $\pm$ SD over 5 splits (3 optimizer or NPE seeds each). Lower is more realistic; better of the two in bold. NPE better than BO on the same split: c2st AUC 0/35, Wasserstein 2/35, Summary stats 3/35 setting--split pairs. NPE better than Start on c2st gain: No edges 4/5, DE 0/5, DE, shuffled 0/5, Ridge 5/5, Ridge, shuffled 3/5, RegDiffusion 0/5, RegDiffusion, shuffled 0/5.}
+\label{tab:npe}
+\end{table*}

@@ -1,0 +1,31 @@
+{
+  "grn": "ridge",
+  "shuffle": true,
+  "objective": "wasserstein",
+  "sampler": "tpe",
+  "split": 4,
+  "n_trials": 80,
+  "opt_seeds": [
+    0,
+    1,
+    2
+  ],
+  "sim_seeds": [
+    0,
+    10,
+    20
+  ],
+  "eval_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "n_startup_trials": 10,
+  "n_hvg": 500,
+  "regdiffusion_steps": 250,
+  "n_jobs": 4,
+  "out": "/scratch/flusin/roche_bo",
+  "tag": "_wass"
+}
