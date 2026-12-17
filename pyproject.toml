@@ -1,18 +1,16 @@
 [project]
-name = "roche"
+name = "roche" # name of the "library"
 version = "0.1.0"
-description = "Add your description here"
+description = ""
 readme = "README.md"
 authors = [
     { name = "Alexandre Flusin", email = "alex.flusin@gmail.com" },
     { name = "Elliot Currat", email = "elliot.currat@epfl.ch" },
+    { name = "Anna Seres", email = "anna.seres@epfl.ch"},
 ]
 requires-python = ">=3.14"
 dependencies = [
     "anndata>=0.13.4",
-    "decoupler>=2.3.1",
-    "h5py>=3.16.0",
-    "hdf5plugin>=7.1.0",
     "joblib>=1.6.0",
     "matplotlib>=3.11.2",
     "networkx>=3.7",
@@ -20,11 +18,8 @@ dependencies = [
     "optuna>=5.1.0",
     "pandas>=3.1.2",
     "pertpy>=1.5.2",
-    "plotly>=7.2.0",
     "polars>=2.2.0",
-    "pooch>=1.9.0",
     "pyarrow>=26.0.1",
-    "requests>=2.34.2",
     "rich>=15.0.0",
     "scanpy>=1.13.0",
     "scikit-learn>=1.10",
@@ -78,9 +73,6 @@ explicit = true
 name = "pytorch-cu130"
 url = "https://download.pytorch.org/whl/cu130"
 explicit = true
-
-[project.scripts]
-cs433-project2-roche = "cs433_project2_roche:main"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]

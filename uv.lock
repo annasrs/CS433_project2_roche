@@ -1,8 +1,8 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
-    "(sys_platform == 'linux' and extra != 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra != 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')",
+    "(sys_platform == 'linux' or sys_platform == 'win32') and extra != 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'",
     "sys_platform != 'linux' and sys_platform != 'win32' and extra != 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'",
     "sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra != 'extra-5-roche-cu130'",
     "sys_platform == 'emscripten' and extra == 'extra-5-roche-cpu' and extra != 'extra-5-roche-cu130'",
@@ -68,7 +68,7 @@ dependencies = [
     { name = "pandas" },
     { name = "scipy" },
     { name = "scverse-misc", extra = ["settings"] },
-    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.15'" },
     { name = "zarr" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a0/2f/d6cf8a6a369ff32508276a53f3595fb31b96ccce7449d246991b2699eb14/anndata-0.14.0.tar.gz", hash = "sha256:b32b2836a07e2503f1c6ba7af16ca2a55064692607940a6a2f33ea5d760a5086", size = 4075391, upload-time = "2026-12-04T17:18:24.158Z" }
@@ -90,8 +90,8 @@ name = "anyio"
 version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "idna", marker = "sys_platform != 'emscripten' or extra == 'extra-5-roche-cu130'" },
-    { name = "typing-extensions", marker = "(python_full_version < '3.15' and sys_platform != 'emscripten') or (python_full_version < '3.15' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "idna" },
+    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz", hash = "sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb", size = 310971, upload-time = "2026-11-01T11:20:07.282Z" }
 wheels = [
@@ -207,7 +207,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "(implementation_name != 'PyPy' and sys_platform != 'emscripten') or (implementation_name != 'PyPy' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "pycparser" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -387,7 +387,7 @@ name = "colorlog"
 version = "6.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8c/55/ba79756cb90c8d69d599d57785398ac87bba7b19c80e87f4e8a562197c93/colorlog-6.12.0.tar.gz", hash = "sha256:2a7924c1dadf18b22a0eb8b06d1c7b01d5341707ec1641eb6fcc4fde0c3e8e5f", size = 18151, upload-time = "2026-07-23T13:40:40.71Z" }
 wheels = [
@@ -456,7 +456,7 @@ name = "cuda-bindings"
 version = "13.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "cuda-pathfinder", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4b/74/e4b8a077144f3a21fd693f91db06de25c932bc96fcd9ef0818d1fbbd1a60/cuda_bindings-13.5.1-cp314-cp314-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:47eb037d2f4091a35722978a0787513702cdffdcecf8646f4829331fdae029fb", size = 7458239, upload-time = "2026-12-08T01:03:41.759Z" },
@@ -495,43 +495,43 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cufile", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 curand = [
-    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra == 'extra-5-roche-cu130' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'extra-5-roche-cu130' or extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130'" },
 ]
 
 [[package]]
@@ -542,35 +542,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/a9/95/a3dbbb5028f35eafb
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb316b96de511b418c53d245aae6/cycler-0.12.1-py3-none-any.whl", hash = "sha256:85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30", size = 8321, upload-time = "2023-10-07T05:32:16.783Z" },
 ]
-
-[[package]]
-name = "decoupler"
-version = "2.3.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "adjusttext" },
-    { name = "anndata" },
-    { name = "docrep" },
-    { name = "marsilea" },
-    { name = "numba" },
-    { name = "requests" },
-    { name = "scipy" },
-    { name = "session-info2" },
-    { name = "tqdm" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b8/e4/4a9cd934a075216b1e4cce87387b639cc6bbcfd1e06725a07074e0c2c098/decoupler-2.3.1.tar.gz", hash = "sha256:24080418a1c44c001761b277559b2b9a1029a65a9b27021df0e6cf807e65cd55", size = 942840, upload-time = "2026-10-26T20:54:26.51Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/84/51/98066921272f894d981b826ae89a8c6c0c6c87414914a077e9963f24ed33/decoupler-2.3.1-py3-none-any.whl", hash = "sha256:8e374dc75881d250e3905d717e33ecf11fd6482980524dfbb8e032091abc8516", size = 135675, upload-time = "2026-10-26T20:54:24.83Z" },
-]
-
-[[package]]
-name = "docrep"
-version = "0.3.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "six" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/44/8e/250fab1cafeea43f4eb11f1d64cd6313f639965ff62cb0d9da3883655781/docrep-0.3.2.tar.gz", hash = "sha256:ed8a17e201abd829ef8da78a0b6f4d51fb99a4cbd0554adbed3309297f964314", size = 33197, upload-time = "2021-02-16T09:01:50.183Z" }
 
 [[package]]
 name = "docutils"
@@ -799,23 +770,6 @@ wheels = [
 ]
 
 [[package]]
-name = "hdf5plugin"
-version = "7.1.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "h5py" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/79/80/abb8ca79a3fde2991703d8832f47954363333ee948cbdf32d3337c36edb4/hdf5plugin-7.1.0.tar.gz", hash = "sha256:dc4aa9576bf5770d773be9309a060ccf2f0ce2f0031f2b369f566d2662ec2fb3", size = 74761431, upload-time = "2026-09-01T14:39:07.699Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1f/f4/f6ddc8b802d0025459429d20a3ff75264da7dd9a248a17baf43035a8c618/hdf5plugin-7.1.0-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:8e9e2011f5394d0516b67756b79a7a4eda389e9e628badbbad191bd211b3a4e3", size = 7156241, upload-time = "2026-09-01T14:38:43.742Z" },
-    { url = "https://files.pythonhosted.org/packages/f3/af/8244d480b2096e8ce79e22c1d1472bf43ad10fb1e55a044334b0b2a69456/hdf5plugin-7.1.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:af2347557359a1f45e703e6465aa033336cc0f10dc8a3b4d5e11c7721cb1faa6", size = 6059333, upload-time = "2026-09-01T14:38:45.964Z" },
-    { url = "https://files.pythonhosted.org/packages/35/54/870f7481eb44431d5b713383a2ecca9c3c6d406b4c921fba032e6b59bd89/hdf5plugin-7.1.0-py3-none-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5d81d24069e4c3368f18f5bd067f58c4ee625fe6b91a7ed18212fde95cdcb9c9", size = 43813008, upload-time = "2026-09-01T14:38:49.726Z" },
-    { url = "https://files.pythonhosted.org/packages/1a/97/5994c288a8987bd289ad518b8bf9c64468bd1795b43493ff432fdaf87b60/hdf5plugin-7.1.0-py3-none-manylinux_2_27_ppc64le.manylinux_2_28_ppc64le.whl", hash = "sha256:059266f69c61d929e1ba7d860aa3c977dbcbf513a3c84f5637e6cde3a59ad36d", size = 46549915, upload-time = "2026-09-01T14:38:54.536Z" },
-    { url = "https://files.pythonhosted.org/packages/26/56/3f788afb8d7fc451d20a66a64ea58bbe189f6f11780b28ba09148974fb33/hdf5plugin-7.1.0-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9d4cf36434819fae53e4da432f0287ebaeb02386ab97b73d261092efbab12247", size = 46397731, upload-time = "2026-09-01T14:38:59.387Z" },
-    { url = "https://files.pythonhosted.org/packages/a9/3e/b3a66a07d99b52cfaf9d64ccaf7667ce7d75ec733d6c0ab6755eaa3944a1/hdf5plugin-7.1.0-py3-none-win_amd64.whl", hash = "sha256:fb4555696340a0dceb16f48ae5b65479f6a92ca90190ffeafc41905f17f5e325", size = 3682141, upload-time = "2026-09-01T14:39:02.131Z" },
-]
-
-[[package]]
 name = "idna"
 version = "3.21"
 source = { registry = "https://pypi.org/simple" }
@@ -1016,18 +970,6 @@ wheels = [
 ]
 
 [[package]]
-name = "legendkit"
-version = "0.5.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "matplotlib" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/8f/29/a788c90ff1200444b487679507e93e5ad0c07783d34d93e1139ffc2d653a/legendkit-0.5.2.tar.gz", hash = "sha256:cb4f4c11f678b2af25f037a675c1f21120f7d160efb6f52ce1378a1906ef159c", size = 28802, upload-time = "2026-08-27T11:25:09.763Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/34/46/5b510d4452c1ba3c3935090263df7aad3367367a715a98806100d61b758a/legendkit-0.5.2-py3-none-any.whl", hash = "sha256:b3c547a1b84256e26d054740eac2fdafe128a1c8dd6bbbf363dbe3c2c2ba2f89", size = 32920, upload-time = "2026-08-27T11:25:08.749Z" },
-]
-
-[[package]]
 name = "lightgraph"
 version = "1.2.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1082,7 +1024,7 @@ name = "marimo"
 version = "0.26.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click", marker = "sys_platform != 'emscripten' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "click", marker = "sys_platform != 'emscripten'" },
     { name = "docutils" },
     { name = "itsdangerous" },
     { name = "jedi" },
@@ -1090,16 +1032,16 @@ dependencies = [
     { name = "msgspec" },
     { name = "narwhals" },
     { name = "packaging" },
-    { name = "psutil", marker = "(sys_platform != 'android' and sys_platform != 'emscripten') or (sys_platform == 'android' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'emscripten' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "psutil", marker = "sys_platform != 'android' and sys_platform != 'emscripten'" },
     { name = "pygments" },
     { name = "pymdown-extensions" },
     { name = "python-multipart" },
     { name = "pyyaml" },
-    { name = "pyzmq", marker = "sys_platform != 'emscripten' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "starlette", marker = "sys_platform != 'emscripten' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "pyzmq", marker = "sys_platform != 'emscripten'" },
+    { name = "starlette", marker = "sys_platform != 'emscripten'" },
     { name = "tomlkit" },
-    { name = "uvicorn", marker = "sys_platform != 'emscripten' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "websockets", marker = "sys_platform != 'emscripten' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "uvicorn", marker = "sys_platform != 'emscripten'" },
+    { name = "websockets", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/76/b6/b2fb6fd3bdeb1b21ab92c5face5a19711ac225f38f29528b9f8c344a64dd/marimo-0.26.1.tar.gz", hash = "sha256:5c2401e473b8497579c1d4c8ff8f18db7cd0f0434f4d11e0df4c01f658779dd6", size = 38006888, upload-time = "2026-12-03T22:23:55.031Z" }
 wheels = [
@@ -1203,24 +1145,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/81/99/157e10966b033b363aeda5263e82596ee232a0b1d082fdbf90aa417ff083/markupsafe-3.0.4-cp315-cp315t-win32.whl", hash = "sha256:e49fb0d1ce92cfa0cb198cc5b1b11cdf9d0638658e2a2db2687e39db7c87fc78", size = 14300, upload-time = "2026-10-02T23:06:53.241Z" },
     { url = "https://files.pythonhosted.org/packages/33/05/55884815414c9706a23deca150b72c25a62109e65b0b6ce232077802c719/markupsafe-3.0.4-cp315-cp315t-win_amd64.whl", hash = "sha256:4f6e0852a0283b1b1fd776eeb7b766a5f440b3e2bd31ab51af3b400585f3965c", size = 14522, upload-time = "2026-10-02T23:06:54.729Z" },
     { url = "https://files.pythonhosted.org/packages/92/f9/ecbde7149e95b8a0f18e16d5d747f7dc06049d5da2e4f77f6f5e4a1f46a8/markupsafe-3.0.4-cp315-cp315t-win_arm64.whl", hash = "sha256:39dbacefc411633db5b4378b066a9aca70a3d7e2922c9e578d825f844026eeba", size = 14417, upload-time = "2026-10-02T23:06:56.246Z" },
-]
-
-[[package]]
-name = "marsilea"
-version = "0.8.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "legendkit" },
-    { name = "matplotlib" },
-    { name = "numpy" },
-    { name = "pandas", extra = ["parquet"] },
-    { name = "platformdirs" },
-    { name = "scipy" },
-    { name = "seaborn" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/97/9b/ebdf8da7cb621a859bad5da0a40e43405f0496c38689438c31109bc2637d/marsilea-0.8.2.tar.gz", hash = "sha256:94960210ef45c5c017380fdbeaeb5064bab64ee172c80f3437a105ac57eb67d6", size = 112792, upload-time = "2026-11-30T21:37:05.93Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/dd/83/d2c61a25be0d4d4b5547ef8b927e010c000deca4b6d26556b1a492b0083a/marsilea-0.8.2-py3-none-any.whl", hash = "sha256:4f7135ec169d042a6d36d5168ac62040be3b78eccfd9760f0e74dc7fac5f1e5b", size = 126253, upload-time = "2026-11-30T21:37:04.732Z" },
 ]
 
 [[package]]
@@ -1404,9 +1328,9 @@ dependencies = [
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "tensorboard" },
-    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-5-roche-cpu') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-5-roche-cpu') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
     { name = "tqdm" },
 ]
@@ -1515,7 +1439,7 @@ name = "nvidia-cublas"
 version = "13.1.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-nvrtc", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a7/a1/0bd24ee8c8d03adac032fd2909426a00c88f8c57961b1277ded97f91119f/nvidia_cublas-13.1.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:b7a210458267ac818974c53038fbec2e969d5c99f305ab15c72522fa9f001dd5", size = 542848918, upload-time = "2026-04-08T18:46:22.985Z" },
@@ -1558,7 +1482,7 @@ name = "nvidia-cudnn-cu13"
 version = "9.24.0.43"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cublas", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ca/30/7c257e3d5cb4fecb147b93895c66e29c93f8e76d74b45bb418ff0587c4ec/nvidia_cudnn_cu13-9.24.0.43-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:a6812a554a1ff0413e9c52b84c26c050380649ab9615f9c16bded368ce9f421f", size = 650976863, upload-time = "2026-07-02T16:23:39.248Z" },
@@ -1571,7 +1495,7 @@ name = "nvidia-cufft"
 version = "12.0.0.61"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8b/ae/f417a75c0259e85c1d2f83ca4e960289a5f814ed0cea74d18c353d3e989d/nvidia_cufft-12.0.0.61-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:2708c852ef8cd89d1d2068bdbece0aa188813a0c934db3779b9b1faa8442e5f5", size = 214053554, upload-time = "2025-09-04T08:31:38.196Z" },
@@ -1603,9 +1527,9 @@ name = "nvidia-cusolver"
 version = "12.0.4.66"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-cusparse", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-cublas", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-cusparse", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c8/c3/b30c9e935fc01e3da443ec0116ed1b2a009bb867f5324d3f2d7e533e776b/nvidia_cusolver-12.0.4.66-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:02c2457eaa9e39de20f880f4bd8820e6a1cfb9f9a34f820eb12a155aa5bc92d2", size = 223467760, upload-time = "2025-09-04T08:33:04.222Z" },
@@ -1618,7 +1542,7 @@ name = "nvidia-cusparse"
 version = "12.6.3.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f8/94/5c26f33738ae35276672f12615a64bd008ed5be6d1ebcb23579285d960a9/nvidia_cusparse-12.6.3.3-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:80bcc4662f23f1054ee334a15c72b8940402975e0eab63178fc7e670aa59472c", size = 162155568, upload-time = "2025-09-04T08:33:42.864Z" },
@@ -1721,7 +1645,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "python-dateutil" },
-    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8e/1c/c72c50f6da0283a55096f004c67ecf8f4523eae4dc97fe2b124332ba58f6/pandas-3.1.2.tar.gz", hash = "sha256:66c6613dbc2b5e47c1e716d8b74e78849e19ec8ef61b60d4752e725bf61e758b", size = 5939817, upload-time = "2026-11-30T17:15:19.293Z" }
 wheels = [
@@ -1757,11 +1681,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ff/38/c848754ec307eec5164c5fbfa74ab98e4f2801f5c24614cdfcf0a975d3f2/pandas-3.1.2-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:568c78d6f970e7f7cc95815b8439097f96c36a83e6ac010fa77a090598787b35", size = 12923174, upload-time = "2026-11-30T17:15:10.285Z" },
     { url = "https://files.pythonhosted.org/packages/6e/db/f9f0a97c099f07f7bc9a88deb188670f2d1bfb68ca8b4cd93fa90d2ccda6/pandas-3.1.2-cp315-cp315t-win_amd64.whl", hash = "sha256:18cf3e93b3a992800cffe3000628ca6fdf636aed577f7e972871b7a5750c918a", size = 11211869, upload-time = "2026-11-30T17:15:13.321Z" },
     { url = "https://files.pythonhosted.org/packages/53/d0/fb6a3def92ab15333b7755e1a5e637a9b9aa8683ed7a29b59fd14d490b38/pandas-3.1.2-cp315-cp315t-win_arm64.whl", hash = "sha256:677cb21de2defd3a4f14096e6a04280a8687bcef91a1b18338508178a78ca338", size = 10616613, upload-time = "2026-11-30T17:15:16.113Z" },
-]
-
-[package.optional-dependencies]
-parquet = [
-    { name = "pyarrow" },
 ]
 
 [[package]]
@@ -1819,7 +1738,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu') or (sys_platform == 'emscripten' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra != 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "ptyprocess", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-5-roche-cpu') or extra == 'extra-5-roche-cu130'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [
@@ -1883,19 +1802,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d5/be/01f40680d6981259c43e296bcd52145da40fdeca1899878df8c744165430/platformdirs-4.14.10.tar.gz", hash = "sha256:4c3da89ceb5c706064290a7c1e38bda618f8efeeecb10b738312a35ed6d9e2f0", size = 88600, upload-time = "2026-12-09T02:06:06.528Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/30/d1/e53f93d1c9aa896c5ac3519fe96f159a04b7f2c141ffe44c5791014ea0ac/platformdirs-4.14.10-py3-none-any.whl", hash = "sha256:07e98f10d92bf06a67da3ed7c0ddaf972b44d2325294e42e63bf7ac56eb98207", size = 94491, upload-time = "2026-12-09T02:06:04.913Z" },
-]
-
-[[package]]
-name = "plotly"
-version = "7.2.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "narwhals" },
-    { name = "packaging" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/40/23/ed969530891a2fd44991f9d4c733ff349d87903b11d75366f1dee607f3ef/plotly-7.2.0.tar.gz", hash = "sha256:0c8299da0556ba9bf18d157f23982d189b627492a6c3cafba9d010b1b6ccb746", size = 6699266, upload-time = "2026-11-24T21:33:02.618Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/f8/43/86c04582164c54476d4dae5c053af82ba70b975f5babbf183ae6e51159b9/plotly-7.2.0-py3-none-any.whl", hash = "sha256:51ed86a5e71b0abfe4df9679a1da0564f9e7e93d5dc7cb35d433256b2cfce854", size = 9702562, upload-time = "2026-11-24T21:33:00.154Z" },
 ]
 
 [[package]]
@@ -2245,7 +2151,7 @@ name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -2335,7 +2241,7 @@ name = "pyzmq"
 version = "27.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "(implementation_name == 'pypy' and sys_platform != 'emscripten') or (implementation_name == 'pypy' and extra == 'extra-5-roche-cu130') or (implementation_name != 'pypy' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "cffi", marker = "implementation_name == 'pypy' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e2/e1/ea46ab0d707219c098065a37d2add5b53d3b124241aa19429bcd0863e5b4/pyzmq-27.3.0.tar.gz", hash = "sha256:bbedb3d1d99babc625f1dd9d7438acefd442b36b75073fd6bc1ef7c0a4b96d56", size = 293249, upload-time = "2026-11-04T00:31:33.068Z" }
 wheels = [
@@ -2387,9 +2293,9 @@ dependencies = [
     { name = "pandas" },
     { name = "scanpy" },
     { name = "scikit-learn" },
-    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-5-roche-cpu') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-5-roche-cpu') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
     { name = "tqdm" },
 ]
@@ -2431,9 +2337,6 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "anndata" },
-    { name = "decoupler" },
-    { name = "h5py" },
-    { name = "hdf5plugin" },
     { name = "joblib" },
     { name = "matplotlib" },
     { name = "networkx" },
@@ -2441,11 +2344,8 @@ dependencies = [
     { name = "optuna" },
     { name = "pandas" },
     { name = "pertpy" },
-    { name = "plotly" },
     { name = "polars" },
-    { name = "pooch" },
     { name = "pyarrow" },
-    { name = "requests" },
     { name = "rich" },
     { name = "scanpy" },
     { name = "scikit-learn" },
@@ -2463,8 +2363,8 @@ cpu = [
 cu130 = [
     { name = "regdiffusion" },
     { name = "sbi" },
-    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
 ]
 
 [package.dev-dependencies]
@@ -2484,9 +2384,6 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "anndata", specifier = ">=0.13.4" },
-    { name = "decoupler", specifier = ">=2.3.1" },
-    { name = "h5py", specifier = ">=3.16.0" },
-    { name = "hdf5plugin", specifier = ">=7.1.0" },
     { name = "joblib", specifier = ">=1.6.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "networkx", specifier = ">=3.7" },
@@ -2494,13 +2391,10 @@ requires-dist = [
     { name = "optuna", specifier = ">=5.1.0" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pertpy", specifier = ">=1.5.2" },
-    { name = "plotly", specifier = ">=7.2.0" },
     { name = "polars", specifier = ">=2.2.0" },
-    { name = "pooch", specifier = ">=1.9.0" },
     { name = "pyarrow", specifier = ">=26.0.1" },
     { name = "regdiffusion", marker = "extra == 'cpu'", specifier = ">=0.2.5" },
     { name = "regdiffusion", marker = "extra == 'cu130'", specifier = ">=0.2.5" },
-    { name = "requests", specifier = ">=2.34.2" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "sbi", marker = "extra == 'cpu'", specifier = ">=0.28.0" },
     { name = "sbi", marker = "extra == 'cu130'", specifier = ">=0.28.0" },
@@ -2508,7 +2402,7 @@ requires-dist = [
     { name = "scikit-learn", specifier = ">=1.10" },
     { name = "seaborn", specifier = ">=0.13.2" },
     { name = "sergio-rs", specifier = ">=0.2.3" },
-    { name = "torch", marker = "(sys_platform == 'linux' and extra == 'cu130') or (sys_platform == 'win32' and extra == 'cu130')", specifier = ">=2.11.0", index = "https://download.pytorch.org/whl/cu130", conflict = { package = "roche", extra = "cu130" } },
+    { name = "torch", marker = "(sys_platform == 'linux' or sys_platform == 'win32') and extra == 'cu130'", specifier = ">=2.11.0", index = "https://download.pytorch.org/whl/cu130", conflict = { package = "roche", extra = "cu130" } },
     { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32' and extra == 'cu130'", specifier = ">=2.11.0" },
     { name = "torch", marker = "extra == 'cpu'", specifier = ">=2.11.0", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "roche", extra = "cpu" } },
 ]
@@ -2563,9 +2457,9 @@ dependencies = [
     { name = "scipy" },
     { name = "skorch" },
     { name = "tensorboard" },
-    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-5-roche-cpu') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-5-roche-cpu') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
     { name = "tqdm" },
     { name = "zuko" },
@@ -2795,15 +2689,6 @@ wheels = [
 ]
 
 [[package]]
-name = "six"
-version = "1.17.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/94/e7/b2c673351809dca68a0e064b6af791aa332cf192da575fd474ed7d6f16a2/six-1.17.0.tar.gz", hash = "sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81", size = 34031, upload-time = "2024-12-04T17:35:28.174Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl", hash = "sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274", size = 11050, upload-time = "2024-12-04T17:35:26.475Z" },
-]
-
-[[package]]
 name = "skorch"
 version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2890,7 +2775,7 @@ name = "starlette"
 version = "1.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "sys_platform != 'emscripten' or extra == 'extra-5-roche-cu130'" },
+    { name = "anyio" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d9035c9eb039a777047139a16bfdbedfc7a58241c3d914/starlette-1.10.0.tar.gz", hash = "sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b", size = 2734356, upload-time = "2026-10-24T15:04:12.342Z" }
 wheels = [
@@ -3018,20 +2903,20 @@ resolution-markers = [
     "sys_platform == 'linux' or sys_platform == 'win32'",
 ]
 dependencies = [
-    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (python_full_version >= '3.15' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "filelock", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "fsspec", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "jinja2", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "networkx", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-cudnn-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-cusparselt-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-nccl-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "setuptools", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "sympy", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "triton", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (python_full_version >= '3.15' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform != 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "typing-extensions", marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "filelock", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "fsspec", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "jinja2", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "networkx", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-cudnn-cu13", marker = "(sys_platform == 'linux' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-cusparselt-cu13", marker = "(sys_platform == 'linux' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-nccl-cu13", marker = "(sys_platform == 'linux' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "setuptools", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "sympy", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
+    { name = "triton", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "typing-extensions", marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu130/torch-2.14.1%2Bcu130-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:8d614da5333b9ea187589a53874c5bc687d893df86fb2a7b9ebdfeacd62b45f7", upload-time = "2026-09-30T20:28:58Z" },
@@ -3079,13 +2964,13 @@ resolution-markers = [
     "sys_platform != 'linux' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "filelock", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "fsspec", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "jinja2", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "networkx", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "setuptools", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "sympy", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "typing-extensions", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "filelock", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "fsspec", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "jinja2", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "networkx", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "setuptools", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "sympy", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "typing-extensions", marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8a/04/ff26bb464e61f83e0176deca01e72fffa779190bbb476011e89c45791589/torch-2.15.0-cp314-cp314-macosx_14_0_arm64.whl", hash = "sha256:0d2b2d9674fa0b9b3f50e83231aa6545a0b19e437a52f0af939a224faaa45515", size = 138575002, upload-time = "2026-10-28T15:17:58.526Z" },
@@ -3146,7 +3031,7 @@ name = "tqdm"
 version = "4.70.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324dae8211928b2d730b6547500342c7e6c6dea08bd0a485/tqdm-4.70.1.tar.gz", hash = "sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4", size = 171846, upload-time = "2026-09-11T07:25:16.601Z" }
 wheels = [
@@ -3234,8 +3119,8 @@ name = "uvicorn"
 version = "0.56.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click", marker = "sys_platform != 'emscripten' or extra == 'extra-5-roche-cu130'" },
-    { name = "h11", marker = "sys_platform != 'emscripten' or extra == 'extra-5-roche-cu130'" },
+    { name = "click" },
+    { name = "h11" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/b5/ed/e5edf642fd8ce51f4695d71ce6ac8a3396bf04ddc0c58fa1e88979096117/uvicorn-0.56.0.tar.gz", hash = "sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440", size = 116944, upload-time = "2026-12-07T13:56:52.882Z" }
 wheels = [
@@ -3484,9 +3369,9 @@ version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
-    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "(sys_platform == 'linux' or sys_platform == 'win32' or extra == 'extra-5-roche-cpu') and extra == 'extra-5-roche-cu130'" },
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'extra-5-roche-cpu') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
-    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (sys_platform == 'linux' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130') or (sys_platform == 'win32' and extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-5-roche-cu130') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-5-roche-cpu') or (extra == 'extra-5-roche-cpu' and extra == 'extra-5-roche-cu130')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8c/41/ddbe72cb64996d7826ba427c675252be0c38fbd9fbf8920d0fcdaf5d8e38/zuko-1.6.0.tar.gz", hash = "sha256:edc516e51bbbf9d64e7663b617cf9293c6e1e6bbfcb39559bc383383e6663b04", size = 45245, upload-time = "2026-03-10T08:38:19.646Z" }

@@ -1,18 +1,18 @@
-# CS433 Project 2 (Roche): how realistic are GRN-driven single-cell simulators?
+# Can parameter tuning and inferred networks make scRNA-seq simulations realistic?
 
 We test whether the single-cell simulator SERGIO, driven by a gene regulatory network (GRN)
 inferred from real data, can produce cells that look like real ones. All experiments use the
-control cells of the Norman 2019 Perturb-seq dataset. For each setting we:
+Norman 2019 Perturb-seq dataset; realism is evaluated on its control cells. For each setting we:
 
-1. split the control cells into a **fit half** and a **held-out half** (5 splits);
-2. infer a GRN on the fit half (perturbation DE, Ridge or RegDiffusion), or use no edges, or the
-   same network moved onto random genes (shuffled null control);
-3. tune SERGIO's 6 global parameters on the fit half, with **Bayesian optimization** (TPE),
-   random search at the same budget, or **neural posterior estimation** (NPE, simulation-based
-   inference);
-4. score the tuned simulator on the held-out half with new simulation seeds, using a classifier
-   two-sample test (c2st), Wasserstein distances and 7 summary statistics. The last two are divided
-   by their value for real vs. real cells, so 1 means as close as two halves of real data.
+1. split all cells (stratified by condition) into a **fit half** and a **held-out half** (5 splits);
+2. infer a GRN on the fit half (all cells, including perturbations: perturbation DE, Ridge, or
+   RegDiffusion), or use no edges, or the same network moved onto random genes (shuffled null control);
+3. tune SERGIO's 6 global parameters on the fit-half control cells (dropout disabled and
+   `outlier_mu = 0` in the main runs), with **Bayesian optimization** (TPE), random search at the
+   same budget, or **neural posterior estimation** (NPE, simulation-based inference);
+4. score the tuned simulator on the held-out control cells with new simulation seeds, using a
+   classifier two-sample test (c2st), Wasserstein distances, and 7 summary statistics. The last two
+   are divided by their value for real vs. real cells, so 1 means as close as two halves of real data.
 
 **Splatter**, with parameters estimated from the fit half, is scored the same way as an external
 baseline.
@@ -64,7 +64,7 @@ src/roche/            the package (installed by uv sync)
                       real-vs-real floors
   optimize.py         evaluate(params) -> metrics; Bayesian optimization / random search (Optuna)
   sbi.py, sbi_plot.py summary statistics and plots for simulation-based inference
-  sim.py              simulation helpers used by the SBI pipeline
+  sim.py              simulation helpers used by the exploratory SBI pipeline
 src/scripts/          one script per experiment (below)
 jobs/                 Slurm array jobs for the EPFL cluster (7 settings x 5 splits = 35 tasks)
 notebook/             marimo notebooks used during development (demo.py: walkthrough of SERGIO)
@@ -90,7 +90,8 @@ Python script. Without Slurm, run the Python commands directly, one per setting 
 ### 1. Bayesian optimization (main results) — `run_bo.py`
 
 80 trials per optimizer seed, 3 optimizer seeds, each trial scored on 3 simulation seeds against
-the fit half. Then the start point and each seed's optimum are scored on the held-out half with
+the fit half (per-trial metrics are written to `trials.csv`, including the random-search vs. TPE
+comparison). Then the start point and each seed's optimum are scored on the held-out half with
 5 new seeds. Up to about 1.5 h per run on 4 CPUs.
 
 ```bash
@@ -146,19 +147,24 @@ uv run python src/scripts/make_table.py --runs runs/bo --tag _fixed --out figure
     --npe-runs runs/npe --npe-tag ""
 # Table: start vs tuned with the Wasserstein distance as the BO objective
 uv run python src/scripts/make_table.py --runs runs/bo --tag _wass --out figures/wass
-# NPE diagnostics: prior and posterior coverage, training curves
-uv run python src/scripts/npe_figures.py --runs runs/npe --split 0 --out figures/npe
+# NPE diagnostics: side-by-side PCA coverage, training curves, and unified 2x2 PPC
+# (reads Norman 2019 for the PPC; pass --skip-ppc to skip simulation)
+uv run python src/scripts/npe_figures.py --runs runs/npe --split 0 \
+    --n-prior-draws 40 --out figures/npe
+# GRN structural similarity (full panel, default vs. DE-matched edge counts; no splits)
+uv run python src/scripts/grn_similarity.py --out figures/npe
 ```
 
 `make_table.py` writes `table1_tuning.tex` and, with `--npe-runs`, `table_npe<npe-tag>.tex`, each
 also as a Typst `.typ` file. Both runs of the script name their table `table1_tuning`, so give them
-different `--out` folders. Point `--runs` / `--npe-runs` at `results/bo` / `results/npe` to rebuild them from the stored
-results.
+different `--out` folders. Point `--runs` / `--npe-runs` at `results/bo` / `results/npe` to rebuild
+the tables and run `npe_figures.py` from the stored results (`npe_figures.py` without `--skip-ppc`
+and `grn_similarity.py` still download or read the Norman 2019 dataset).
 
 ### Exploratory SBI pipeline
 
-`src/scripts/sbi_pipeline.py` (smaller panel, settings at the top of the file) and
-`src/scripts/run_sbi_benchmark.py` (standalone NPE benchmark, `--help` for options) were used to
+`src/scripts/deprecated/sbi_pipeline.py` (smaller panel, settings at the top of the file) and
+`src/scripts/deprecated/run_sbi_benchmark.py` (standalone NPE benchmark, `--help` for options) were used to
 develop the NPE approach. The results in the report come from `run_npe.py`.
 
 ## Results
@@ -179,10 +185,9 @@ results/npe/<run>/   tags "" and _dropout
   posterior.csv      posterior quantiles per parameter and NPE seed
   sims.json          simulation outcomes and the misspecification check
   npe_figure_inputs.pt  trained posterior networks, prior / posterior-predictive statistics,
-                        loss curves (torch.load)
+                        loss curves (torch.load(..., weights_only=False))
   config.json, grn_edges.csv, floors.json, optima.json, eval_held.csv   as above
-results/tables/      LaTeX tables built from the above
+results/tables/      LaTeX (.tex) and Typst (.typ) tables built from the above (fixed/ and wass/)
 ```
 
-To simulate with tuned parameters, pass a run's `optima.json` entry to `roche.sergio.SimParams`
-with the network in `grn_edges.csv` (see `run_bo.py`, step 5).
+To simulate with tuned parameters, pass a run's `optima.json` entry to `roche.sergio.SimParams` with the network in `grn_edges.csv` (see `run_bo.py`, step 5).
